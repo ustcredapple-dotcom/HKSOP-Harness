@@ -1,9 +1,22 @@
 """Offline seven-layer engineering drawing in millimetres, with a separate Z section."""
+from functools import lru_cache
 from html import escape
+import xml.etree.ElementTree as ET
 from math import hypot, pi, sqrt
 
 from .hole_snapper import grid
-from .lowering import bounds, catalog, face, offset, rectangle, rot, xy
+from .hksop_runtime import library_root
+from .lowering import MOTORIZED_WAVEPLATE, bounds, catalog, face, offset, rectangle, rot, xy
+
+
+@lru_cache(maxsize=8)
+def shaded_image(root, source_hash):
+    svg = root / "library/assets/sha256" / source_hash[:2] / (source_hash + ".svg")
+    image = ET.parse(svg).find("{http://www.w3.org/2000/svg}image")
+    href = image.get("href", "") if image is not None else ""
+    if not href.startswith("data:image/png;base64,"):
+        raise ValueError("Missing embedded orthographic render in " + svg.name)
+    return href
 
 
 def number(x):
@@ -90,6 +103,13 @@ def board_svg(graph,model,state,ledger,sketch=False,problems=()):
         world=([[offset(pose.base,rot(xy(pt),pose.rotation)) for pt in ps] for ps in polys] if polys else [rectangle(*pose.box)])
         for ps in world:
             a.append('<g><title>'+escape(k+" · "+(kit or "定制包络"))+'</title>'+poly(ps,f'fill="{fill}" fill-opacity=".65" stroke="#455d67" stroke-width=".52"')+'</g>')
+        if kit == MOTORIZED_WAVEPLATE and not sketch:
+            layout = kits[kit]["layout"]
+            href = shaded_image(library_root(), layout["topViewRenderEvidence"]["imageSha256"])
+            bx, by = pos(pose.base)
+            a.append(f'<image data-kit="{kit}" transform="translate({number(bx)} {number(by)}) rotate({-90*pose.rotation})" '
+                     f'x="{-layout["anchorXMm"]}" y="{-layout["anchorYMm"]}" width="{layout["widthMm"]}" '
+                     f'height="{layout["heightMm"]}" href="{href}"/>')
         for keep in row["operatorKeepout"]:
             controls.append(poly([xy(p) for p in keep["polygon"]],'fill="#f6a34b" fill-opacity=".12" stroke="#cd731b" stroke-width=".7" stroke-dasharray="2.1 1.4"'))
     sections.append(group("kit-outlines-and-operator-clearance",a+controls));sections.append(screws)

@@ -1,7 +1,7 @@
 """Reuse orthogonal route families as search seeds. Every candidate is re-traced and re-verified."""
 import json
 from pathlib import Path
-from .folding_planner import State,direction,face,linebox,manhattan,mirror,pose,support,union
+from .folding_planner import State,direction,face,linebox,manhattan,mirror,motor_orientations,pose,support,union
 
 def instantiate(m,seed,offsets=None,strict=True):
     poses={};paths={};lines=[];offsets=offsets or {}
@@ -31,4 +31,4 @@ def registered(m,w,h,pitch):
         if names!={k:n['type'] for k,n in m['nodes'].items() if k not in m['downstream']}:continue
         if set(item['paths'])!={e['id'] for e in m['edges']}:continue
         s=instantiate(m,item)
-        if s:yield s
+        if s:yield from motor_orientations(m,s)

@@ -10,7 +10,7 @@ from optical_graph import OpticalGraph
 from optical_graph.renderer import render_svg
 from .board_renderer import board_svg
 from .bridge_refactored import finish_native, forbid_extensions, save, verify_project
-from .folding_planner import State, linebox, plans, spliced_plans, translations
+from .folding_planner import State, linebox, plans, pose, spliced_plans, support, translations, union
 from .hole_snapper import FitError, fitted_states, snap
 from .hksop_runtime import library_root
 from .lowering import STANDARD_BOARDS, lower, rigid_runs
@@ -173,7 +173,11 @@ def run_layer2_pipeline(graph,out,board="auto",pitch=None,height_policy="auto",r
                             radius=max((max(b["start"]["diameter_mm"],b["end"]["diameter_mm"])/2 for b in live["beams"][link]),default=.25)
                             for j,(a,b) in enumerate(zip(path["points"],path["points"][1:])):
                                 lines.append((path["ids"][j],path["ids"][j+1],linebox(a,b,radius)))
-                        trial=State(trial.poses,trial.paths,lines,trial.box,trial.folds)
+                        poses=trial.poses.copy()
+                        for key,q in trial.poses.items():
+                            if key in live["nodes"] and live["nodes"][key]["kit"]!=q.kit:
+                                poses[key]=pose(live["nodes"][key],q.point,q.head,q.hand,q.stage,q.stage_rot)
+                        trial=State(poses,trial.paths,lines,union([support(q) for q in poses.values()]),trial.folds)
                         ledger=snap(live,trial,w,h,pitch,counter_count)
                         if direct_only and ordinal!=0 and any(wish["trigger"]=="off_grid_adapter" for wish in ledger["wishes"]):
                             raise FitError("刚性安装相位待调整")

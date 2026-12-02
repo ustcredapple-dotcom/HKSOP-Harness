@@ -1,7 +1,8 @@
 """Periodic reflected teeth on a straight horizontal transmitted bus."""
 from itertools import product
-from .folding_planner import State,face,linebox,manhattan,mirror,pose,support,union
-from .lowering import offset
+from .folding_planner import State,face,linebox,manhattan,mirror,motor_orientations,pose,support,union
+from .footprints import fit_comb_controls
+from .lowering import MOTORIZED_WAVEPLATE, offset
 
 def topology(model):
     nodes=model["nodes"]
@@ -43,6 +44,7 @@ def candidates(model,pattern,w,h,pitch):
     if not pattern:return
     source,main,teeth=pattern
     nodes=model["nodes"];n=len(teeth)
+    motorized=any(node["kit"]==MOTORIZED_WAVEPLATE for node in nodes.values())
     def grid(x):return round(x/pitch)*pitch
     def make(k,x,y,d,bybase=False):
         q=pose(nodes[k],(x,y),d,1)
@@ -101,4 +103,7 @@ def candidates(model,pattern,w,h,pitch):
                     radius=max([max(b["start"]["diameter_mm"],b["end"]["diameter_mm"])/2 for b in model["beams"][e["id"]]] or [.25])
                     lines.extend((ka,kb,linebox(a,b,radius)) for ka,kb,a,b in zip(ids,ids[1:],pts,pts[1:]))
                 else:
-                    yield State(poses,paths,lines,union([support(q) for q in poses.values()]),2*n+1)
+                    state=State(poses,paths,lines,union([support(q) for q in poses.values()]),2*n+1)
+                    for oriented in motor_orientations(model,state):
+                        fitted=fit_comb_controls(oriented) if motorized else oriented
+                        if fitted is not None:yield fitted

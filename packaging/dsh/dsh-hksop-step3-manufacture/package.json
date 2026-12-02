@@ -1,6 +1,6 @@
 {
   "name": "dsh-hksop-step3-manufacture",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "以冻结工程核验三维光束净空、装配与加工交付。",
   "type": "module",
   "main": "lib/index.js",

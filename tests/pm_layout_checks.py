@@ -22,13 +22,32 @@ def check():
         return fiber_tail(dict(rotationDeg=180,baseOrigin=dict(xMm=x,yMm=y)),450,300)
     assert tail(200,60)["overhangMm"]>0 and not tail(10,230)["matchingExit"]
     g=build_graph();d=g.to_dict(True);m=lower(d,evaluate(d,"fixed"));pat=topology(m)
+    motor = "waveplate-motorized-yxra40-r1"
+    assert m["nodes"]["H_STAGE2"]["kit"] == motor
+    assert all(n["kit"] == "waveplate-centered-dual-1-wpc2-r1" for n in m["nodes"].values() if n["type"]=="DualWaveplate")
+    for override, expected in [({"actuation":"manual"}, "new-waveplate-single"), ({"kitId":"waveplate-single-05-m1"}, "waveplate-single-05-m1")]:
+        assert lower(d,m["stages"],{"H_STAGE2":override})["nodes"]["H_STAGE2"]["kit"] == expected
+    try:lower(d,m["stages"],{"H_STAGE2":{"kitId":"nonexistent-waveplate"}})
+    except ValueError:pass
+    else:raise AssertionError("Unregistered waveplate override accepted")
     with tempfile.TemporaryDirectory() as td:
         q=Path(td);run(g,q,"450x300",12.5,"fixed")
         ledger=json.loads((q/"step5_hole_ledger.json").read_bytes());f=json.loads((q/"step4_folding_plan.json").read_bytes())
         nodes=ledger["nodes"];outs=[nodes["OUT"+str(i)] for i in range(1,4)];xs=[v["baseOrigin"]["xMm"] for v in outs]
+        from itertools import combinations
+        from optical_layout.footprints import overlaps
+        from optical_layout.lowering import xy
+        for left,right in combinations(nodes.values(),2):
+            for a in left["operatorKeepout"]:
+                for b in right["operatorKeepout"]:
+                    assert not overlaps(list(map(xy,a["polygon"])),list(map(xy,b["polygon"])),gap=-.001)
+        assert nodes["H_STAGE2"]["kitId"] == motor
+        project=json.loads((q/"project.zzoptics.json").read_bytes())
+        plate=next(n for n in project["layout"]["instances"] if n["id"]=="H_STAGE2")
+        assert plate["kitId"]==motor and plate["optics"]["clearApertureMm"]==8
         assert not ledger["beamCrossings"] and not ledger["wishes"] and all(x["fiberExit"]["direction"]=="south" and x["bodyOverhangMm"]==0 for x in outs)
         assert abs((xs[0]-xs[1])-(xs[1]-xs[2]))<.001 and all(row["operatorKeepout"] for row in nodes.values() if row["type"]!="Fold")
-        state=next(s for s in candidates(m,pat,450,300,12.5) if all(abs(s.poses[k].base[0]-r["baseOrigin"]["xMm"])+abs(s.poses[k].base[1]-r["baseOrigin"]["yMm"])<.001 for k,r in nodes.items()))
+        state=next(s for s in candidates(m,pat,450,300,12.5) if all(abs(s.poses[k].base[0]-r["baseOrigin"]["xMm"])+abs(s.poses[k].base[1]-r["baseOrigin"]["yMm"])<.001 and s.poses[k].rotation*90==r["rotationDeg"] for k,r in nodes.items()))
         _,poly=state.poses["WP_OUT1"].keep[0];x,y,xx,yy=bounds(poly)
         state.lines.append(("isolation test","test target",linebox(((x+xx)/2,(y+yy)/2),((x+xx)/2+1,(y+yy)/2),.2)))
         try:snap(m,state,450,300,12.5)

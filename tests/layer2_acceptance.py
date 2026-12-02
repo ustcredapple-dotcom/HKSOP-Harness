@@ -28,7 +28,43 @@ HERE=Path(__file__).resolve().parent
 def check(value,reason):
     if not value:raise ValueError(reason)
 def read(path):return json.loads(path.read_bytes())
+def waveplate_selection():
+    from optical_layout.lowering import MOTORIZED_WAVEPLATE, pbs_split_waveplate_ids
+    from optical_graph import HalfWaveplate
+    from optical_layout.folding_planner import hands_for
+
+    # Test input and output ports, both endpoint orders, and non-adjacent ratio control.
+    graph = {"nodes": [], "links": []}
+    for port in range(1,5):
+        splitter = f"PBS{port}"
+        graph["nodes"].append(dict(id=splitter,type="PBS",params={}))
+        for kind in ("HalfWaveplate","QuarterWaveplate"):
+            key = kind[0]+str(port)
+            graph["nodes"].append(dict(id=key,type=kind,params={"aperture_inch":1}))
+            a,b=key+".a",splitter+f".p{port}"
+            graph["links"].append(dict(u=a if port%2 else b,v=b if port%2 else a))
+    for key, kind, size in [("ratio","QuarterWaveplate",.5),("large","HalfWaveplate",2),("dual","DualWaveplate",1)]:
+        graph["nodes"].append(dict(id=key,type=kind,params={"aperture_inch":size,"split_reflect_ratio":0}))
+    assert pbs_split_waveplate_ids(graph)=={"H1","H2","H3","H4","Q1","Q4","ratio"}
+
+    from motorized_split_fixture import build_graph
+    g=build_graph()
+    def lowered():
+        data=g.to_dict(True)
+        return lower(data,evaluate(data,"fixed"))["nodes"]["Ratio"]
+    node=lowered()
+    assert node["kit"]==MOTORIZED_WAVEPLATE
+    assert [pose(node,(0,0),1,h).rotation for h in hands_for(node)]==[0,2]
+    g.nodes["Ratio"]=HalfWaveplate(split_reflect_ratio=.5,actuation="manual")
+    assert lowered()["kit"]=="new-waveplate-single"
+    g.nodes["Ratio"]=HalfWaveplate(fast_axis_deg=22.5)
+    assert lowered()["kit"]==MOTORIZED_WAVEPLATE
+    g.nodes["Launch"]=FiberSource(532,8.1,power_mw=1)
+    assert lowered()["kit"]=="new-waveplate-single"
+
+
 def rules():
+    waveplate_selection()
     graph=OpticalGraph("tight-aperture")
     graph.add("In",LaserSource(780,1));graph.add("Iris",Aperture(3));graph.add("Stop",BeamDump())
     graph.link("In.front","Iris.a",exact_mm=100,tol_mm=.5);graph.link("Iris.b","Stop.front")
@@ -96,6 +132,11 @@ def exam(job):
     req={k for k,v in stage["nodes"].items() if v["required"]}
     check(stage["boardAxisHeightMm"]==[62.5,100,100,62.5][i-1],"光高")
     checks={}
+    if i in (2,3):
+        check(l["nodes"]["Q"]["kitId"]=="waveplate-single-05-m1","Non-splitting quarter waveplate")
+    if i==4:
+        for k in ("TapH","Ratio","LockH"):
+            check(l["nodes"][k]["kitId"]=="waveplate-motorized-yxra40-r1",k+" motorized split")
     if i==1:
         b=t["PM"]["beams"][0]
         check(req=={"Lshort"} and "S2" in stage["nodes"]["Lshort"]["rules"] and stage["nodes"]["PM"]["coveredBy"]=="MFT","扩束镜组 / MFT")

@@ -1,6 +1,6 @@
 {
   "name": "dsh-hksop-step2-board",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "将通过光学体检的图转为可复验的面包板布局。",
   "type": "module",
   "main": "lib/index.js",

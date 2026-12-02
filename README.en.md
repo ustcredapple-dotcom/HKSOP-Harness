@@ -6,7 +6,7 @@
 
 <p>Optical Graph → Board Layout → 3D Verification & Manufacture<br><small>Custom CAD is an optional branch that returns to board verification</small></p>
 
-<p><a href="#start-with-the-532-nm-fiber-splitter">PM-532 digital design example</a> · <a href="#install-into-agent-clients">Three-client installation</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP Core</a> · <a href="compatibility.json">Compatibility v1.3.0</a> · <a href="LICENSE">All Rights Reserved</a></p>
+<p><a href="#start-with-the-532-nm-fiber-splitter">PM-532 digital design example</a> · <a href="#install-into-agent-clients">Three-client installation</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP Core</a> · <a href="compatibility.json">Compatibility v1.4.0</a> · <a href="LICENSE">All Rights Reserved</a></p>
 
 </div>
 
@@ -41,7 +41,7 @@ The board is 450 × 300 × 12.5 mm, with a 12.5 mm M6 grid, a 62.5 mm optical ax
 
 ## Connect HKSOP Core
 
-Harness handles design, verification and plugin handoffs. Core provides the native engine, component catalog and authorized assets. The validated catalog is **hksop-20261122-curated-r1**. The inspected upstream main commit identifies its catalog metadata as `2026-11-12.standard-restored-no-r8`. Layout and 3D verification require the generated curated catalog pinned in the compatibility manifest; cloning that upstream commit alone is not sufficient. [HKSOP Core](https://github.com/ustcredapple-dotcom/HKSOP) · [Pinned versions, required files and SHA-256](compatibility.json)
+Harness handles design, verification and plugin handoffs. Core provides the native engine, component catalog and authorized assets. The validated catalog is **hksop-20261202T131710Z-598ef42a**. The inspected upstream main commit identifies its catalog metadata as `2026-11-12.standard-restored-no-r8`. Layout and 3D verification require the generated curated catalog pinned in the compatibility manifest; cloning that upstream commit alone is not sufficient. [HKSOP Core](https://github.com/ustcredapple-dotcom/HKSOP) · [Pinned versions, required files and SHA-256](compatibility.json)
 
 Select the core with `--root`, set `HKSOP_ROOT`, or place a compatible `HKSOP` / `HKSOP-refactored` next to this repository. Node resolution checks `HKSOP_NODE`, Core's `config/local-environment.json`, the DeepSeek Harness runtime and finally the system `PATH`, verifying that each candidate can actually run.
 

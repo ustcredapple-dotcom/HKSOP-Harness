@@ -6,7 +6,7 @@
 
 <p>光路原理 → 二维排板 → 三维核验与制造<br><small>定制件按需介入，入库后返回排板复验</small></p>
 
-<p><a href="#从-532-nm-光纤一分三开始">532 nm 数字设计示例</a> · <a href="#安装到客户端">三端插件安装</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP 本体</a> · <a href="compatibility.json">兼容清单 v1.3.0</a> · <a href="LICENSE">版权保留</a></p>
+<p><a href="#从-532-nm-光纤一分三开始">532 nm 数字设计示例</a> · <a href="#安装到客户端">三端插件安装</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP 本体</a> · <a href="compatibility.json">兼容清单 v1.4.0</a> · <a href="LICENSE">版权保留</a></p>
 
 </div>
 
@@ -41,7 +41,7 @@ R2 底板为 450 × 300 × 12.5 mm，M6 孔距 12.5 mm，光高 62.5 mm，三路
 
 ## 对接 HKSOP 本体
 
-本仓库负责设计、验收与插件交接。本体负责原生引擎、元件目录及其授权资产。已联调的目录版本为 **hksop-20261122-curated-r1**。上游 main 的已核对版本在 library/catalog-meta.json 中标记为 2026-11-12.standard-restored-no-r8。排板和三维使用兼容清单指定的已生成目录；仅克隆该上游提交还需准备匹配的整理版元件库。[HKSOP 本体](https://github.com/ustcredapple-dotcom/HKSOP) · [兼容版本、文件要求与 SHA-256](compatibility.json)
+本仓库负责设计、验收与插件交接。本体负责原生引擎、元件目录及其授权资产。已联调的目录版本为 **hksop-20261202T131710Z-598ef42a**。上游 main 的已核对版本在 library/catalog-meta.json 中标记为 2026-11-12.standard-restored-no-r8。排板和三维使用兼容清单指定的已生成目录；仅克隆该上游提交还需准备匹配的整理版元件库。[HKSOP 本体](https://github.com/ustcredapple-dotcom/HKSOP) · [兼容版本、文件要求与 SHA-256](compatibility.json)
 
 可在命令行指定 --root，也可设置 HKSOP_ROOT，或把兼容的 HKSOP / HKSOP-refactored 与此仓库并列放置。Node 按 HKSOP_NODE、本体 config/local-environment.json、DeepSeek Harness 自带解释器、系统 PATH 的顺序验证实际可执行性。
 

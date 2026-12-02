@@ -23,6 +23,7 @@
 - `originalSvg`, `originalSvgSha256`：既有 SVG 或新器件已标定的 SVG 图框；基线 SVG 要随证据冻结。可用 `--frames-root` 指向旧图副本。
 - `boundsMm: [xMin,yMin,xMax,yMax]`：CAD 坐标范围，对应 `[-anchorX, anchorY-height, width-anchorX, anchorY]`。
 - `excludeNames`/`includeNames`：可选，按实际 STEP 叶件精确名称选择；无对应叶件立即失败。
+- 无 OpenGL 上下文时，job 可设 `"backend": "software"`，用同一毫米图框和 STEP 网格进行正交深度缓冲着色。回执会记录后端。
 - `colors`：可选，叶件名称到 RGB 0..1 三数；列出配色依据，不代表材质核验。
 
 ```text

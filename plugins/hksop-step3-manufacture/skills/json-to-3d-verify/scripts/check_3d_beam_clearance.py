@@ -115,7 +115,7 @@ def check(args,receipt):
             raise ValueError("复合件无可核验三维追迹 "+row["id"])
     segments.extend(proofs.get("additionalSegments",[]))
     board=registered_board or board_solid(layout,proofs.get("cutouts",[]),threaded=bool(args.assembly));items.append(("main-board",board,None))
-    blocked=[];rows=[];seen=set()
+    blocked=[];rows=[];seen=set();instance_minima={}
     for r in segments:
         start,end=r["a"],r["b"]
         if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in start+end):raise ValueError("光束高度或坐标缺失")
@@ -141,6 +141,8 @@ def check(args,receipt):
                         and in_clear_aperture(a,b,radius_mm,aperture)):
                     interactions+=1;continue
                 gap=edge_distance(a,b,solid,radius_mm)-radius_mm
+                instance=key.split("/",1)[0]
+                instance_minima[instance]=min(instance_minima.get(instance,math.inf),gap)
                 minimum=min(minimum,gap)
                 if gap<=1e-5:
                     blocked.append(dict(segment=r["id"],solid=key,rangeMm=[lo*length,hi*length],clearanceMm=round(gap,5)))
@@ -149,6 +151,7 @@ def check(args,receipt):
     if not rows:raise ValueError("无可检查的有限长度光束")
     receipt.update(valid=not blocked,method="Exact OpenCascade point-set distance near the beam, conservative interval bounds elsewhere. Tube radius includes Gaussian 1/e² radius, multiplier and radial margin.",
                    geometry=proofs,nativeVerify=True,segments=rows,obstructions=blocked,bodyCount=len(items),
+                   minimumClearanceByInstanceMm=instance_minima,
                    catalogVersion=optics["catalogVersion"])
     if args.assembly and not blocked:
         args.assembly.parent.mkdir(parents=True,exist_ok=True)

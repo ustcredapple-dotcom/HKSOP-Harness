@@ -40,9 +40,16 @@ def main():
     assert next(f['sha256'] for f in brand['files'] if f['path']==LOGO.name)==digest((ROOT/LOGO).read_bytes())
     logo=ET.parse(ROOT/LOGO).getroot();assert logo.attrib['viewBox']=='0 0 1943 460'
     manifest=json.loads((ROOT/'docs/assets/cover-manifest.json').read_bytes())
+    release=json.loads((ROOT/'packaging/release.json').read_bytes())['version']
+    catalog=json.loads((ROOT/'compatibility.json').read_bytes())['core']['validatedCatalog']
+    assert manifest['version']==release and f'>{catalog}</span>' in source
+    for language in d.values():
+        note=language['compatNote'].format(version=release)
+        assert release in note and note in source
     for p,h in manifest['inputs'].items():assert digest((ROOT/p).read_bytes())==h,('Stale cover input',p)
     for lang in ('zh','en'):
         path=ROOT/f'docs/assets/cover-{lang}.svg';svg=ET.parse(path).getroot();assert svg.attrib['viewBox']=='0 0 1280 640'
+        assert any(g.get('aria-label')=='HARNESS  /  v'+release for g in svg.iter('{http://www.w3.org/2000/svg}g'))
         assert manifest['svg'][path.name]==digest(path.read_bytes())
         image_hashes=[]
         for image in svg.iter('{http://www.w3.org/2000/svg}image'):

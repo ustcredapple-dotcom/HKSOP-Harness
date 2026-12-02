@@ -9,6 +9,8 @@ STANDARD_BOARDS = [(250,200),(300,200),(350,250),(450,300),(450,350),(500,350),(
 FOUR = {"PBS","NPBS","SamplerPlate","Dichroic"}
 SOURCES = {"LaserSource","FiberSource"}
 TERMINALS = {"Camera","Photodiode","BeamDump","TargetPlane","FiberCoupler"}
+MOTORIZED_WAVEPLATE = "waveplate-motorized-yxra40-r1"
+SINGLE_WAVEPLATES = {"HalfWaveplate", "QuarterWaveplate"}
 V = ((1,0),(0,1),(-1,0),(0,-1))
 
 
@@ -106,10 +108,38 @@ def face(n,pin):
     return 0.
 
 
+def pbs_split_waveplate_ids(graph):
+    """Single retarders setting a split, including the reverse/combining ports."""
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    candidates = {key for key, n in nodes.items() if n["type"] in SINGLE_WAVEPLATES
+                  and n["params"].get("aperture_inch", 1) < 2}
+    selected = {key for key in candidates if nodes[key]["params"].get("split_reflect_ratio") is not None}
+    for link in graph["links"]:
+        ends = [link[side].split(".") for side in ("u", "v")]
+        for (key, _), (peer, port) in (ends, ends[::-1]):
+            if key in candidates and nodes[peer]["type"] == "PBS":
+                if nodes[key]["type"] == "HalfWaveplate" or port in ("p1", "p4"):
+                    selected.add(key)
+    return selected
+
+
 def lower(graph, stages, hardware=None):
     hardware=hardware or {}
     nodes={n["id"]:{**n,"kit":kit_for(n),"hardware":hardware.get(n["id"],{})} for n in graph["nodes"]}
-    for spec in nodes.values():
+    split_plates = pbs_split_waveplate_ids(graph)
+    for key, spec in nodes.items():
+        hw = spec["hardware"]
+        if spec["type"] in SINGLE_WAVEPLATES | {"DualWaveplate"}:
+            chosen = hw.get("kitId")
+            if chosen:
+                selectable = catalog()[1].get(chosen)
+                if not selectable or selectable["primitive"] != "waveplate":
+                    raise ValueError("Unknown or unavailable waveplate kit: " + chosen)
+                spec["kit"] = chosen
+            elif key in split_plates and "manual" not in (hw.get("actuation"), spec["params"].get("actuation")):
+                aperture = catalog()[1][MOTORIZED_WAVEPLATE]["planningApertureMm"]
+                if spec.get("computed", {}).get("max_spot_diameter_mm", 0) <= aperture:
+                    spec["kit"] = MOTORIZED_WAVEPLATE
         if spec["type"] not in ("FiberSource","FiberCoupler"):continue
         hw=spec["hardware"];head=str(hw.get("collimator",hw.get("lensModel",""))).upper()
         if hw.get("fixedFocus") or head.startswith("F240"):
@@ -178,7 +208,10 @@ def rigid_runs(model):
             for item in items:
                 kit=model["nodes"][item["id"]]["kit"]
                 if kit:
-                    b=catalog()[0][kit]["layout"]["collisionBoundsMm"]
-                    widths.append(max(abs(b["yMin"]),abs(b["yMax"])))
+                    layout=catalog()[0][kit]["layout"]
+                    b=layout["collisionBoundsMm"]
+                    axis="x" if layout.get("opticalSurfaceAngleDeg")==0 else "y"
+                    center=(layout.get("opticalCenterMm") or {}).get(axis+"Mm",0)
+                    widths.append(max(abs(b[axis+"Min"]-center),abs(b[axis+"Max"]-center)))
             runs.append(dict(nodes=items,links=ids,nominalLengthMm=round(total,6),maxHalfWidthMm=max(widths or [15])))
     return runs

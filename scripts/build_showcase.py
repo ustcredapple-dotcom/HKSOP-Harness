@@ -47,11 +47,14 @@ def page():
     version=json.loads((ROOT/'packaging/release.json').read_bytes())['version']
     translations=json.loads((ROOT/'docs/showcase.i18n.json').read_bytes())
     if set(translations['zh'])!=set(translations['en']):raise ValueError('Incomplete translation keys')
+    catalog=json.loads((ROOT/'compatibility.json').read_bytes())['core']['validatedCatalog']
+    for language in translations.values():
+        language['compatNote']=language['compatNote'].format(version=version)
     outputs=('schematic.svg / trace.json','.zzoptics.json / custom-wishes.json','cad-tasks.json / STEP / 2D','assembly.step / 2 ZIPs')
     cards=[]
     for i,name in enumerate(NAMES):
         cards.append(f'''<details class="stage{' custom' if i==2 else ''}"><summary><div class="stage-head"><img src="{data(Path('plugins')/name/'assets/logo.svg','image/svg+xml')}" width="128" height="128" data-i18n-alt="stage{i}_alt"><span class="step mono" data-i18n="stage{i}_badge"></span></div><h3 data-i18n="stage{i}_title"></h3><span class="package mono">{name}</span><p data-i18n="stage{i}_description"></p><div class="outputs mono">{outputs[i]}</div><div class="gate" data-i18n="stage{i}_gate"></div></summary><div class="detail" data-i18n="stage{i}_detail"></div></details>''')
-    tokens={'VERSION':version,'STAGES':'\n'.join(cards),'I18N':json.dumps(translations,ensure_ascii=False,separators=(',',':')),'LOGO':data(LOGO,'image/svg+xml'),'SCHEMATIC':data(SCHEMATIC,'image/svg+xml'),'ASSEMBLY':data(ASSEMBLY,'image/png')}
+    tokens={'VERSION':version,'CATALOG':html.escape(catalog),'STAGES':'\n'.join(cards),'I18N':json.dumps(translations,ensure_ascii=False,separators=(',',':')),'LOGO':data(LOGO,'image/svg+xml'),'SCHEMATIC':data(SCHEMATIC,'image/svg+xml'),'ASSEMBLY':data(ASSEMBLY,'image/png')}
     for weight in (400,800):tokens['FONT'+str(weight)]=data(Path(f'docs/assets/manrope-{weight}.woff'),'font/woff')
     for key,value in tokens.items():content=content.replace('@@'+key+'@@',value)
     if re.search(r'@@[A-Z0-9]+@@',content):raise ValueError('Unresolved template token')

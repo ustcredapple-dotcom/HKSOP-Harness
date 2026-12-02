@@ -5,7 +5,7 @@ from itertools import product
 import math
 import random
 
-from .lowering import FOUR, SOURCES, V, advance, bounds, catalog, face, offset, port_side, rectangle, rot, shift_ports, xy
+from .lowering import MOTORIZED_WAVEPLATE, FOUR, SOURCES, V, advance, bounds, catalog, face, offset, port_side, rectangle, rot, shift_ports, xy
 
 EPS=1e-5
 
@@ -108,6 +108,7 @@ def pose(n,point,heading,hand,stage="",stage_rot=0):
     manual=t=="Steer" or (t=="RetroMirror" and n["params"].get("actuation")=="manual")
     local=shift_ports(n)[0] if t=="HeightShift" and kit else 0
     if kit=="waveplate-centered-dual-1-wpc2-r1":local=1
+    if kit==MOTORIZED_WAVEPLATE:local=1 if hand==1 else 3
     r,b,box,keep=shape(t,kit,heading,hand,manual,stage,stage_rot,size,local)
     return Pose(n["id"],t,kit,point,heading,hand,r,offset(b,point),shift_box(box,point),
                 tuple((why,tuple(offset(q,point) for q in poly)) for why,poly in keep),stage,stage_rot)
@@ -214,10 +215,25 @@ def _steps(start,d,phase,pitch,low,high):
 
 
 def hands_for(node):
+    if node["kit"]==MOTORIZED_WAVEPLATE:return (1,-1)
     if node["type"]=="HeightShift" and node["kit"]:
         first,last=shift_ports(node)
         return (-1,) if (last-first)%4==3 else (1,)
     return (1,-1) if node["type"] in FOUR|{"HeightShift"} else (1,)
+
+
+def motor_orientations(model, state):
+    """Try both sides of the beam on an already routed bus or reference layout."""
+    motors = [k for k, q in state.poses.items() if q.kit == MOTORIZED_WAVEPLATE]
+    if not motors:
+        yield state
+        return
+    for hands in product((1, -1), repeat=len(motors)):
+        poses = state.poses.copy()
+        for k, hand in zip(motors, hands):
+            q = poses[k]
+            poses[k] = pose(model["nodes"][k], q.point, q.head, hand, q.stage, q.stage_rot)
+        yield replace(state, poses=poses)
 
 
 def headings(node,pin,in_dir):

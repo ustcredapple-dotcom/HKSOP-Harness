@@ -175,10 +175,11 @@ class HalfWaveplate(_Waveplate):
     fast_axis_deg: float = None
     target_pol: str = None
     split_reflect_ratio: float = None
+    actuation: str = None
     note: str = ""
-    choices = {"target_pol": (None, "P", "S")}
+    choices = {"actuation": (None, "manual", "motorized"), "target_pol": (None, "P", "S")}
 
-    def __init__(self, aperture_inch=1.0, *, fast_axis_deg=None, target_pol=None, split_reflect_ratio=None, note=""):
+    def __init__(self, aperture_inch=1.0, *, fast_axis_deg=None, target_pol=None, split_reflect_ratio=None, note="", actuation=None):
         self._set_parameters(locals())
 
     def _validate(self):
@@ -192,10 +193,11 @@ class QuarterWaveplate(_Waveplate):
     fast_axis_deg: float = None
     target_pol: str = None
     double_pass_flip: bool = False
+    actuation: str = None
     note: str = ""
-    choices = {"target_pol": (None, "LHC", "RHC", "linear")}
+    choices = {"actuation": (None, "manual", "motorized"), "target_pol": (None, "LHC", "RHC", "linear")}
 
-    def __init__(self, aperture_inch=1.0, *, fast_axis_deg=None, target_pol=None, double_pass_flip=False, note=""):
+    def __init__(self, aperture_inch=1.0, *, fast_axis_deg=None, target_pol=None, double_pass_flip=False, note="", actuation=None):
         self._set_parameters(locals())
 
     def _validate(self):

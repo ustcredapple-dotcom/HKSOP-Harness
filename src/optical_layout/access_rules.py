@@ -1,7 +1,7 @@
 """Plan-view hand access, rigid tail profiles and point intersections in mm."""
 import math
 from itertools import combinations
-from .lowering import V, bounds, rectangle, rot, xy
+from .lowering import MOTORIZED_WAVEPLATE, V, bounds, rectangle, rot, xy
 TOL=1.e-5
 # Local native mount frame: +Y points to the back of the FC connector. The 85 mm
 # envelope includes the moving plug and boot at either end of the MFT travel.
@@ -14,6 +14,8 @@ def controls(kind,kit,body):
         return name,rectangle(*box)
     if kit=="waveplate-centered-dual-1-wpc2-r1":
         return [area("QWP rotation B",21,-10,"E"),area("HWP rotation A",-21,10,"W")]
+    if kit==MOTORIZED_WAVEPLATE:
+        return [area("YXRA40 mount/cable access",x1,0,"E")]
     if kind in ("HalfWaveplate","QuarterWaveplate","DualWaveplate"):
         return [area("rotation dial",(x0+x1)/2,y1,"N")]
     if kit=="mt-cube-pbs-1inch-m1-r1":

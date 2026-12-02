@@ -106,9 +106,11 @@ def render(job,root,out,frames_root=None):
     ren=vtk.vtkRenderer();ren.SetBackground(1,1,1);ren.SetBackgroundAlpha(0)
     ren.SetUseSSAO(True);ren.SetSSAORadius(5);ren.SetSSAOBias(.03);ren.SetSSAOKernelSize(64);ren.SetSSAOBlur(True)
     appearance=[];triangles=0
+    software_meshes=[]
     for leaf in leaves:
         color=job.get('colors',{}).get(leaf['name'],leaf['color'])
         pd=mesh(leaf['shape']);triangles+=pd.GetNumberOfCells()
+        if job.get("backend") == "software":software_meshes.append((pd,color))
         normals=vtk.vtkPolyDataNormals();normals.SetInputData(pd);normals.SetFeatureAngle(32);normals.ConsistencyOn()
         mapper=vtk.vtkPolyDataMapper();mapper.SetInputConnection(normals.GetOutputPort())
         actor=vtk.vtkActor();actor.SetMapper(mapper)
@@ -119,23 +121,28 @@ def render(job,root,out,frames_root=None):
         em=vtk.vtkPolyDataMapper();em.SetInputConnection(edge.GetOutputPort());em.SetResolveCoincidentTopologyToPolygonOffset()
         ea=vtk.vtkActor();ea.SetMapper(em);ea.GetProperty().SetColor(.12,.17,.20);ea.GetProperty().SetLineWidth(.8);ea.GetProperty().LightingOff();ren.AddActor(ea)
         appearance.append(dict(name=leaf['name'],sourceColor=leaf['color'],renderColor=color,boundsMm=leaf['bounds']))
-    win=vtk.vtkRenderWindow();win.SetOffScreenRendering(1);win.SetAlphaBitPlanes(1);win.SetMultiSamples(8);win.SetSize(width,height);win.AddRenderer(ren)
-    cx,cy=(x0+x1)/2,(y0+y1)/2;distance=max(1000,ext[5]+1000)
-    camera=ren.GetActiveCamera();camera.SetPosition(cx,cy,distance);camera.SetFocalPoint(cx,cy,0);camera.SetViewUp(0,1,0);camera.ParallelProjectionOn();camera.SetParallelScale(h/2)
-    camera.SetUseExplicitAspectRatio(True);camera.SetExplicitAspectRatio(w/h)
-    # Explicit window center keeps the mm frame fixed; only <0.1% pixel aspect rounding.
-    for pos,intensity in [((cx-400,cy+500,distance),.85),((cx+500,cy-200,distance),.35)]:
-        light=vtk.vtkLight();light.SetLightTypeToSceneLight();light.SetPosition(*pos);light.SetFocalPoint(cx,cy,0);light.SetIntensity(intensity);ren.AddLight(light)
-    ren.ResetCameraClippingRange();win.Render()
-    shot=vtk.vtkWindowToImageFilter();shot.SetInput(win);shot.SetInputBufferTypeToRGBA();shot.ReadFrontBufferOff();shot.Update()
-    writer=vtk.vtkPNGWriter();writer.WriteToMemoryOn();writer.SetInputConnection(shot.GetOutputPort());writer.Write()
-    png=bytes(memoryview(writer.GetResult()));win.Finalize()
+    if software_meshes:
+        from software_topview import render_png
+        png=render_png(software_meshes,job['boundsMm'],width,height)
+    else:
+        win=vtk.vtkRenderWindow();win.SetOffScreenRendering(1);win.SetAlphaBitPlanes(1);win.SetMultiSamples(8);win.SetSize(width,height);win.AddRenderer(ren)
+        cx,cy=(x0+x1)/2,(y0+y1)/2;distance=max(1000,ext[5]+1000)
+        camera=ren.GetActiveCamera();camera.SetPosition(cx,cy,distance);camera.SetFocalPoint(cx,cy,0);camera.SetViewUp(0,1,0);camera.ParallelProjectionOn();camera.SetParallelScale(h/2)
+        camera.SetUseExplicitAspectRatio(True);camera.SetExplicitAspectRatio(w/h)
+        # Explicit window center keeps the mm frame fixed; only <0.1% pixel aspect rounding.
+        for pos,intensity in [((cx-400,cy+500,distance),.85),((cx+500,cy-200,distance),.35)]:
+            light=vtk.vtkLight();light.SetLightTypeToSceneLight();light.SetPosition(*pos);light.SetFocalPoint(cx,cy,0);light.SetIntensity(intensity);ren.AddLight(light)
+        ren.ResetCameraClippingRange();win.Render()
+        shot=vtk.vtkWindowToImageFilter();shot.SetInput(win);shot.SetInputBufferTypeToRGBA();shot.ReadFrontBufferOff();shot.Update()
+        writer=vtk.vtkPNGWriter();writer.WriteToMemoryOn();writer.SetInputConnection(shot.GetOutputPort());writer.Write()
+        png=bytes(memoryview(writer.GetResult()));win.Finalize()
     out.mkdir(parents=True,exist_ok=True)
     pngpath=out/(job['id']+'.png');pngpath.write_bytes(png)
     tree=ET.fromstring(old.read_text()); vb=list(map(float,tree.attrib['viewBox'].split()))
     assert abs(vb[2]-w)<.0001 and abs(vb[3]-h)<.0001
     desc=next((e.text or '' for e in tree if e.tag.endswith('desc')),'')
     meta=dict(style=STYLE,sourceStepSha256=job['stepSha256'],geometryModified=False,worldFrame='+X right; +Y up; view from +Z',boundsMm=job['boundsMm'],excludedLeaves=sorted(exclude),leafCount=len(leaves),linearDeflectionMm=.035)
+    if software_meshes:meta['renderBackend']='software-z-buffer'
     attrs=' '.join(f'{key}="{html.escape(tree.attrib[key],quote=True)}"' for key in ['viewBox','width','height'] if key in tree.attrib)
     encoded=base64.b64encode(png).decode()
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" {attrs}><title>{html.escape(job["id"])} · 原装配金属质感俯视图</title><desc>真实 STEP 正交着色；{STYLE}；仅显示更新，原尺寸/原点/孔位/碰撞/光学基准不变。原参考说明：{html.escape(desc)}</desc><metadata>{html.escape(json.dumps(meta,ensure_ascii=False))}</metadata><image x="{vb[0]}" y="{vb[1]}" width="{vb[2]}" height="{vb[3]}" preserveAspectRatio="none" href="data:image/png;base64,{encoded}"/></svg>\n'

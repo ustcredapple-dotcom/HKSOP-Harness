@@ -175,6 +175,21 @@ def smoke(root,out,tmp,native):
     result=read(end/"beam_clearance_3d.json")
     expect(result["valid"] and result.get("nativeVerify") and result["segments"] and not result["obstructions"] and result["bodyCount"]>2 and
            all(v["minimumClearanceLowerBoundMm"]>0 for v in result["segments"]) and result["projectSha256"]==sha(std),"缺少有效的三维实体净空证据")
+    split=out/"smoke"/"motorized-split"
+    command(py(scripts(0)/"run_design.py","--input",TESTS/"motorized_split_fixture.py","-o",tmp/"split-optics"),tmp,env)
+    command(py(scripts(1)/"optical_graph_to_board.py",tmp/"split-optics/trace.json","--board","450x350",
+               "--pitch","12.5","--height-policy","fixed","-o",split),tmp,env)
+    project=split/"project.zzoptics.json"
+    plate=next(n for n in read(project)["layout"]["instances"] if n["id"]=="Ratio")
+    expect(plate["kitId"]=="waveplate-motorized-yxra40-r1" and plate["optics"]["clearApertureMm"]==8,"YXRA40 native selection")
+    audit["motorizedClearance"]=command(py(checker,project,"--assembly",split/"assembly.step","-o",split/"clearance.json"),tmp,env)
+    clearance=read(split/"clearance.json")
+    expect(clearance["nativeVerify"] and clearance["valid"] and not clearance["obstructions"] and
+           all(r["minimumClearanceLowerBoundMm"]>0 for r in clearance["segments"]) and
+           clearance["assemblySha256"]==sha(split/"assembly.step"),"YXRA40 guarded tube and assembly")
+    command(py(checker,project,"--factor","1","--margin","0","-o",split/"physical-clearance.json"),tmp,env)
+    physical=read(split/"physical-clearance.json")
+    expect(physical["valid"] and 3.3 < physical["minimumClearanceByInstanceMm"]["Ratio"] < 3.41,"YXRA40 bore clearance")
     audit["oversizedTubeRejected"]=command(py(checker,std,"--margin","14","-o",end/"oversized-tube.json"),tmp,env,1)
     oversized=read(end/"oversized-tube.json")
     expect(not oversized["valid"] and bool(oversized["obstructions"]),"实际 STEP 实体未拦截加宽的光束管")

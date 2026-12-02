@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 
-from .lowering import FOUR, SOURCES, bounds, catalog, offset, rectangle, rot, xy
+from .lowering import MOTORIZED_WAVEPLATE, FOUR, SOURCES, bounds, catalog, offset, rectangle, rot, xy
 from .hole_snapper import aspoint
 from .hksop_runtime import library_root, resolve_node
 
@@ -63,6 +63,8 @@ def optical_settings(n,q,rotation,waves):
     t,p=n["type"],n["params"];c=n.get("computed",{})
     heading=q.head*90-rotation
     ap=c.get("clear_aperture_mm") or p.get("active_aperture_mm") or p.get("clear_aperture_mm") or p.get("aperture_inch",1)*25.4
+    if q.kit == MOTORIZED_WAVEPLATE:
+        ap = min(ap, catalog()[1][q.kit]["clearApertureMm"])
     optics=dict(inserted=True,configured=True,clearApertureMm=ap,surfaceAngleDeg=(heading+90)%360)
     if t in SOURCES:
         st=n["launch"]
