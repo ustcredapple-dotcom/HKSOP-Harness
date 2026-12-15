@@ -1,6 +1,6 @@
 {
   "format": "hksop-showcase-assets-v1",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "canvas": [
     1280,
     640
@@ -17,17 +17,17 @@
     "docs/assets/schematic-cover.png": "7a79167ecf484c324fe3c09d667614f9064f890da503f020522cd045e91d7158",
     "examples/pm-fiber-1x3-532/assembly-preview.png": "4f486dc19c0feef0337c1ae20ea8105442a00df3b586dbc2626f0a85c88df397",
     "docs/showcase.i18n.json": "d7327c2a26a98900e28dcad66f36d79574f19a3abf9431163bc0ae48c144b08d",
-    "packaging/release.json": "6e300aeb4d9238d36dc980ee7f100af1ae7db3f0f243cac04b708092379a2423",
+    "packaging/release.json": "dfefffb59963cc903967e6bb4727405cd8d9777885ccd360be7b8afd5dc65ea0",
     "docs/assets/manrope-400.woff": "552783d08dd166f13ac4684d9b441467eb849caccaf3bfbb6d63b45690ba9e1e",
     "docs/assets/manrope-800.woff": "d6ddbcbfd4acbab50ad8aa426f7781eab699f675c603782671a9a2bd9282a9b4"
   },
   "svg": {
-    "cover-zh.svg": "28b4200b7591f6136b9d3ef73ad9e00cbff30450c6da461db1e5a519a7cb50a1",
-    "cover-en.svg": "5216d5092001327de0849ba3ebeaee14438e74ef153923b7512b0a962466715f"
+    "cover-zh.svg": "940f31116e4e6f5e9310fecdc6284a9c69b879f9fb40ede28f3372d03ba2acc3",
+    "cover-en.svg": "c9af3513c2e9b487e26ad5740023c9ebd2537f659ffbc1f012aef7c3ec454641"
   },
   "png": {
-    "cover-zh.png": "f3286b5b41d0e7576c1727dc01b0975ab7c1f53f24583188a08dbe0b2be595be",
-    "cover-en.png": "b8f8ca86eff10dae1fcec066afc6b8557c9c76b47aa560968181702a73f98a2b"
+    "cover-zh.png": "881b5b69d628dbb5ef745e4b827c300029a00e98f3319771b2cc73a05928a14a",
+    "cover-en.png": "0e9b90a285bb7f542b727f5aaf743f0617d1e5ea75a7a5b22579f02989f530e3"
   },
   "renderer": "resvg-py 0.5.0; 2560x1280; lossless zlib-9 PNG optimization; schematic rasterized separately with Helvetica",
   "schematicDerivative": {

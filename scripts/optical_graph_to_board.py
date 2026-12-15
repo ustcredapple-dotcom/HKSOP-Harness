@@ -18,7 +18,13 @@ def main(argv=None):
     p.add_argument("--height-policy",choices=("fixed","auto"),default="auto")
     p.add_argument("--mounting-holes",choices=(4,8),type=int,default=4);p.add_argument("-o","--output",required=True,type=Path)
     p.add_argument("--root", type=Path, help="HKSOP core checkout")
+    p.add_argument("--laser-aom-plan", action="store_true",
+                   help="Write a laser splitter hardware shortlist only, without routing a board")
+    p.add_argument("--max-cw-mw", type=float,
+                   help="Confirmed upper bound for continuous source power, including adjustment")
     a=p.parse_args(argv)
+    if a.max_cw_mw is not None and not a.laser_aom_plan:
+        p.error("--max-cw-mw requires --laser-aom-plan")
     try:
         if a.root is not None:
             os.environ["HKSOP_ROOT"] = str(library_root(a.root))
@@ -27,6 +33,18 @@ def main(argv=None):
             supplied=json.loads(path.read_bytes())
             if "trace" in supplied and supplied["trace"].get("valid") is not True:raise ValueError("上游 trace 未通过体检")
         _,graph=read_graphs(path,a.func,False)[0]
+        if a.laser_aom_plan:
+            from optical_layout import output_directory
+            from optical_layout.bridge_refactored import save
+            from optical_layout.laser_plan import laser_plan
+            from optical_layout.lowering import catalog
+            plan = laser_plan(graph, catalog(), pitch=a.pitch or 25, max_cw_mw=a.max_cw_mw)
+            dest = output_directory(a.output) / "laser-aom-plan.json"
+            if dest.resolve() == path:
+                raise ValueError("Plan would overwrite its input")
+            save(dest, plan)
+            print(f"选型预审 · 待核 {len(plan['review'])} 项 · 未排板，未放行 · {dest}")
+            return 0
         rationale="";hardware={}
         if path==Path(__file__).resolve().parents[1] / "tests/layer2_challenges.py":
             sys.path.insert(0,str(path.parent))

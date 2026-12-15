@@ -6,7 +6,7 @@
 
 <p>Optical Graph → Board Layout → 3D Verification & Manufacture<br><small>Custom CAD is an optional branch that returns to board verification</small></p>
 
-<p><a href="#start-with-the-532-nm-fiber-splitter">PM-532 digital design example</a> · <a href="#install-into-agent-clients">Three-client installation</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP Core</a> · <a href="compatibility.json">Compatibility v1.4.0</a> · <a href="LICENSE">All Rights Reserved</a></p>
+<p><a href="#start-with-the-532-nm-fiber-splitter">PM-532 digital design example</a> · <a href="#install-into-agent-clients">Three-client installation</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP Core</a> · <a href="compatibility.json">Compatibility v1.5.0</a> · <a href="LICENSE">All Rights Reserved</a></p>
 
 </div>
 
@@ -39,9 +39,22 @@ R2 launches from the east and has three equally spaced outputs on the south edge
 
 The board is 450 × 300 × 12.5 mm, with a 12.5 mm M6 grid, a 62.5 mm optical axis and 112.5 mm output spacing. The verified digital assembly has 21 beam segments and a minimum clearance lower bound of 2.727 mm. The design back focal length is 5.677 mm, with 0.50 mm travel from the midpoint to each mechanical endpoint. A 3 mW input yields 1 mW per output in the **lossless model**. Physical output power, insertion loss and PER still require measurement at 532 nm; the system target is PER ≥ 20 dB. [Example and geometry provenance](examples/pm-fiber-1x3-532/README.md)
 
+## Laser splitting, AOM shifts and direct PM output
+
+The first command builds an [editable three-arm example](plugins/hksop-step1-optics/skills/optics-graph-design/scripts/examples/laser_aom.py). The ideal 556 nm, 100 mW example delivers 22.5 mW per arm with single-pass −80 MHz, direct 0 MHz and double-pass +160 MHz. Edit the generated `graph.py` and replace `--example laser-aom` with `--input results/laser/graph.py` to replay it. After reviewing the trace, run the second command with HKSOP Core configured.
+
+~~~sh
+python3 plugins/hksop-step1-optics/skills/optics-graph-design/scripts/run_design.py --example laser-aom -o results/laser
+python3 scripts/optical_graph_to_board.py results/laser/trace.json --laser-aom-plan --root "$HKSOP_ROOT" -o results/selection
+~~~
+
+`laser-aom-plan.json` lists mechanical candidates, shutter locations and open checks against the current catalog. Supply `--max-cw-mw` only for a confirmed continuous-wave upper bound. The shortlist does not route a board, authorize procurement or change general layout defaults. Check each optic against the wavelength, worst-case load and clear aperture.
+
+[Optical design](plugins/hksop-step1-optics/skills/optics-graph-design/references/laser-aom-optics.md) · [Hardware and layout](plugins/hksop-step2-board/skills/board-auto-layout/references/laser-aom-board.md) · [Solid geometry and offline review](plugins/hksop-step3-manufacture/skills/json-to-3d-verify/references/laser-board-review.md)
+
 ## Connect HKSOP Core
 
-Harness handles design, verification and plugin handoffs. Core provides the native engine, component catalog and authorized assets. The validated catalog is **hksop-20261202T131710Z-598ef42a**. The inspected upstream main commit identifies its catalog metadata as `2026-11-12.standard-restored-no-r8`. Layout and 3D verification require the generated curated catalog pinned in the compatibility manifest; cloning that upstream commit alone is not sufficient. [HKSOP Core](https://github.com/ustcredapple-dotcom/HKSOP) · [Pinned versions, required files and SHA-256](compatibility.json)
+Harness handles design, verification and plugin handoffs. Core provides the native engine, component catalog and authorized assets. The validated catalog is **hksop-20261215T071753Z-b42787b8**. The inspected upstream main commit identifies its catalog metadata as `2026-11-12.standard-restored-no-r8`. Layout and 3D verification require the generated curated catalog pinned in the compatibility manifest; cloning that upstream commit alone is not sufficient. [HKSOP Core](https://github.com/ustcredapple-dotcom/HKSOP) · [Pinned versions, required files and SHA-256](compatibility.json)
 
 Select the core with `--root`, set `HKSOP_ROOT`, or place a compatible `HKSOP` / `HKSOP-refactored` next to this repository. Node resolution checks `HKSOP_NODE`, Core's `config/local-environment.json`, the DeepSeek Harness runtime and finally the system `PATH`, verifying that each candidate can actually run.
 
@@ -91,6 +104,8 @@ Use `--target` for a project-local installation. `--update --apply` verifies own
 python3 tests/test_repo_hygiene.py
 python3 tests/optical_graph_acceptance.py
 python3 tests/pm_optics_checks.py
+python3 tests/laser_aom_optics.py
+python3 tests/laser_aom_selection.py
 python3 tests/plugins_acceptance.py --offline
 python3 tests/packaging_regression.py
 python3 tests/showcase_acceptance.py

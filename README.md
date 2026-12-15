@@ -6,7 +6,7 @@
 
 <p>光路原理 → 二维排板 → 三维核验与制造<br><small>定制件按需介入，入库后返回排板复验</small></p>
 
-<p><a href="#从-532-nm-光纤一分三开始">532 nm 数字设计示例</a> · <a href="#安装到客户端">三端插件安装</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP 本体</a> · <a href="compatibility.json">兼容清单 v1.4.0</a> · <a href="LICENSE">版权保留</a></p>
+<p><a href="#从-532-nm-光纤一分三开始">532 nm 数字设计示例</a> · <a href="#安装到客户端">三端插件安装</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP 本体</a> · <a href="compatibility.json">兼容清单 v1.5.0</a> · <a href="LICENSE">版权保留</a></p>
 
 </div>
 
@@ -39,9 +39,22 @@ R2 采用东侧输入、南侧三路等距输出。四组双波片用于输入�
 
 R2 底板为 450 × 300 × 12.5 mm，M6 孔距 12.5 mm，光高 62.5 mm，三路输出间距 112.5 mm。21 段光束的三维最小净空下界为 2.727 mm，设计后截距 5.677 mm，中点至两个机械终点各余 0.50 mm。三维图来自已校核的装配模型。无损模型下 3 mW 输入对应每路 1 mW。实际远端功率和 PER 需在 532 nm 下装调测量。[示例与几何来源](examples/pm-fiber-1x3-532/README.md)
 
+## 激光分光、AOM 移频与直通保偏输出
+
+先用第一条命令生成[可编辑的三路示例](plugins/hksop-step1-optics/skills/optics-graph-design/scripts/examples/laser_aom.py)。556 nm、100 mW 的无损模型给出单程 −80 MHz、直通 0 MHz、双程 +160 MHz，三路各 22.5 mW。修改生成的 `graph.py` 后用 `--input results/laser/graph.py` 替换 `--example laser-aom` 重算。确认光路后，用已配置的 HKSOP 本体执行第二条命令。
+
+~~~sh
+python3 plugins/hksop-step1-optics/skills/optics-graph-design/scripts/run_design.py --example laser-aom -o results/laser
+python3 scripts/optical_graph_to_board.py results/laser/trace.json --laser-aom-plan --root "$HKSOP_ROOT" -o results/selection
+~~~
+
+`laser-aom-plan.json` 按当前目录列出机械候选、光闸位置和缺口。只有已确认连续光上限时才传 `--max-cw-mw`。选型预审独立于通用排板，不生成排板或采购放行。实际光学件要按波段、最大入射和口径复核。
+
+[建图与锁距](plugins/hksop-step1-optics/skills/optics-graph-design/references/laser-aom-optics.md) · [选型与排板](plugins/hksop-step2-board/skills/board-auto-layout/references/laser-aom-board.md) · [实模与离线预览](plugins/hksop-step3-manufacture/skills/json-to-3d-verify/references/laser-board-review.md)
+
 ## 对接 HKSOP 本体
 
-本仓库负责设计、验收与插件交接。本体负责原生引擎、元件目录及其授权资产。已联调的目录版本为 **hksop-20261202T131710Z-598ef42a**。上游 main 的已核对版本在 library/catalog-meta.json 中标记为 2026-11-12.standard-restored-no-r8。排板和三维使用兼容清单指定的已生成目录；仅克隆该上游提交还需准备匹配的整理版元件库。[HKSOP 本体](https://github.com/ustcredapple-dotcom/HKSOP) · [兼容版本、文件要求与 SHA-256](compatibility.json)
+本仓库负责设计、验收与插件交接。本体负责原生引擎、元件目录及其授权资产。已联调的目录版本为 **hksop-20261215T071753Z-b42787b8**。上游 main 的已核对版本在 library/catalog-meta.json 中标记为 2026-11-12.standard-restored-no-r8。排板和三维使用兼容清单指定的已生成目录；仅克隆该上游提交还需准备匹配的整理版元件库。[HKSOP 本体](https://github.com/ustcredapple-dotcom/HKSOP) · [兼容版本、文件要求与 SHA-256](compatibility.json)
 
 可在命令行指定 --root，也可设置 HKSOP_ROOT，或把兼容的 HKSOP / HKSOP-refactored 与此仓库并列放置。Node 按 HKSOP_NODE、本体 config/local-environment.json、DeepSeek Harness 自带解释器、系统 PATH 的顺序验证实际可执行性。
 
@@ -91,6 +104,8 @@ python3 scripts/install_plugins.py --client dsh --apply
 python3 tests/test_repo_hygiene.py
 python3 tests/optical_graph_acceptance.py
 python3 tests/pm_optics_checks.py
+python3 tests/laser_aom_optics.py
+python3 tests/laser_aom_selection.py
 python3 tests/plugins_acceptance.py --offline
 python3 tests/packaging_regression.py
 python3 tests/showcase_acceptance.py

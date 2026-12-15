@@ -4,16 +4,16 @@
 
 - `LaserSource(wavelength_nm: 'float', diameter_mm: 'float', pol: 'str' = 'P', pol_angle_deg: 'float' = None, height_mm: 'float' = None, power_mw: 'float' = 10.0, m2: 'float' = 1.0) -> None`
 - `FiberSource(wavelength_nm: 'float', diameter_mm: 'float', pol: 'str' = 'P', mode: 'str' = 'SM_PM', height_mm: 'float' = None, power_mw: 'float' = 10.0, pol_angle_deg: 'float' = None) -> None`
-- `FiberCoupler(mode: 'str' = 'SM_PM', design_diameter_mm: 'float' = None, required_pol: 'str' = 'P', steering_mirrors: 'int' = 2) -> None`
+- `FiberCoupler(mode='SM_PM', design_diameter_mm=None, required_pol='P', steering_mirrors=2, connector='FC/APC', allow_uncompensated_pm=False)`
 - `Photodiode(label: 'str' = '', bandwidth_mhz: 'float' = None) -> None`
 - `Camera(label: 'str' = '') -> None`
 - `TargetPlane(label: 'str' = '', target_waist_um: 'float' = None) -> None`
 - `BeamDump(monitor_pd: 'bool' = False) -> None`
 - `RetroMirror(aperture_inch: 'float' = 1.0, actuation: 'str' = 'manual') -> None`
 - `Lens(f_mm: 'float', aperture_inch: 'float' = 1.0, kind: 'str' = 'singlet', convex_toward: 'str' = 'auto') -> None`
-- `HalfWaveplate(aperture_inch=1.0, *, fast_axis_deg=None, target_pol=None, split_reflect_ratio=None, note='')`
-- `QuarterWaveplate(aperture_inch=1.0, *, fast_axis_deg=None, target_pol=None, double_pass_flip=False, note='')`
-- `DualWaveplate(aperture_inch=1.0, *, target_pol='P', qwp_deg=None, hwp_deg=None, note='')`
+- `HalfWaveplate(aperture_inch=1.0, *, fast_axis_deg=None, target_pol=None, split_reflect_ratio=None, note='', actuation=None)`
+- `QuarterWaveplate(aperture_inch=1.0, *, fast_axis_deg=None, target_pol=None, double_pass_flip=False, note='', actuation=None)`
+- `DualWaveplate(aperture_inch=1.0, order='QWP_HWP', qwp_fast_axis_deg=None, hwp_fast_axis_deg=None, split_reflect_ratio=None, target_pol=None, note='', *, qwp_deg=None, hwp_deg=None)`
 - `Aperture(diameter_mm: 'float') -> None`
 - `Window(thickness_mm: 'float', material: 'str' = 'UVFS', refractive_index: 'float' = None, clear_aperture_mm: 'float' = 25.0) -> None`
 - `CustomTwoPort(device_type: 'str', length_mm: 'float', clear_aperture_mm: 'float', params: 'dict' = None, custom_reason: 'str' = '') -> None`
