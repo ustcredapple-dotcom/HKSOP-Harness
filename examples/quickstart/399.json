@@ -1,0 +1,20 @@
+{
+  "wavelength_nm": 399,
+  "power_mw": 100,
+  "diameter_mm": 1.2,
+  "m2": 1.05,
+  "height_mm": 62.5,
+  "efficiency": 0.8,
+  "aperture_mm": 4,
+  "input_dump_fraction": 0.1,
+  "trunk_weight": 1,
+  "focal_lengths_mm": [100, 150],
+  "rf_range_mhz": [60, 110],
+  "branches": [
+    {"mode": "DP", "shift_mhz": 160, "min_power_mw": 10},
+    {"mode": "DP", "shift_mhz": -160, "min_power_mw": 10},
+    {"mode": "DP", "shift_mhz": 200, "min_power_mw": 10},
+    {"mode": "SP", "shift_mhz": -80, "min_power_mw": 10},
+    {"mode": "SP", "shift_mhz": 80, "min_power_mw": 10}
+  ]
+}

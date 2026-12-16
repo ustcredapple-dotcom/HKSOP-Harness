@@ -1,6 +1,6 @@
 {
   "format": "hksop-showcase-assets-v1",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "canvas": [
     1280,
     640
@@ -16,20 +16,21 @@
     "examples/pm-fiber-1x3-532/schematic.svg": "308a1dd1eb0c818bf126a88d9f36e4918bd854e3273353ec862d38a43f245b65",
     "docs/assets/schematic-cover.png": "7a79167ecf484c324fe3c09d667614f9064f890da503f020522cd045e91d7158",
     "examples/pm-fiber-1x3-532/assembly-preview.png": "4f486dc19c0feef0337c1ae20ea8105442a00df3b586dbc2626f0a85c88df397",
-    "docs/showcase.i18n.json": "d7327c2a26a98900e28dcad66f36d79574f19a3abf9431163bc0ae48c144b08d",
-    "packaging/release.json": "dfefffb59963cc903967e6bb4727405cd8d9777885ccd360be7b8afd5dc65ea0",
+    "docs/showcase.i18n.json": "a8ec30448429e97bd9126b40eef0d7ad64dbb89f2f9a420bc4d2d95240ee26fd",
+    "examples/quickstart/399.json": "cb32b779a9907e7a9b18975691b2411fd05ea00e3d6adc17d33e26346443c0d9",
+    "packaging/release.json": "af9d73b917b4d004a85bef71fe561f12cf165a8d01b188669bccdd4cc3042ccb",
     "docs/assets/manrope-400.woff": "552783d08dd166f13ac4684d9b441467eb849caccaf3bfbb6d63b45690ba9e1e",
     "docs/assets/manrope-800.woff": "d6ddbcbfd4acbab50ad8aa426f7781eab699f675c603782671a9a2bd9282a9b4"
   },
   "svg": {
-    "cover-zh.svg": "940f31116e4e6f5e9310fecdc6284a9c69b879f9fb40ede28f3372d03ba2acc3",
-    "cover-en.svg": "c9af3513c2e9b487e26ad5740023c9ebd2537f659ffbc1f012aef7c3ec454641"
+    "cover-zh.svg": "79e5ea9e6d1b911c244d603b40c63946a9c7f2504f04e7d3d44939fe780e82dd",
+    "cover-en.svg": "6494a204c77b69823d890210f472994e0034abeeb9e2186784649f0bdf410f1c"
   },
   "png": {
-    "cover-zh.png": "881b5b69d628dbb5ef745e4b827c300029a00e98f3319771b2cc73a05928a14a",
-    "cover-en.png": "0e9b90a285bb7f542b727f5aaf743f0617d1e5ea75a7a5b22579f02989f530e3"
+    "cover-zh.png": "16a8c3ac7c2f8514a5b616631fb80d044ad789cfe1295ba0a54511e580c2c303",
+    "cover-en.png": "3de3d8f234a6a3642f8280274ae7e696e98ec8159a6930f7c534143ee16f7100"
   },
-  "renderer": "resvg-py 0.5.0; 2560x1280; lossless zlib-9 PNG optimization; schematic rasterized separately with Helvetica",
+  "renderer": "resvg-py 0.5.0; 2560x1280; lossless zlib PNG optimization; schematic rasterized separately with Helvetica",
   "schematicDerivative": {
     "source": "examples/pm-fiber-1x3-532/schematic.svg",
     "output": "docs/assets/schematic-cover.png",

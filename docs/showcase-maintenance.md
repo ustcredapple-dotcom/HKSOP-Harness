@@ -4,7 +4,11 @@
 
 页面源为 `showcase.template.html` 和 `showcase.i18n.json`；生成文件不要手工修改。中英字典键必须完全一致，URL 的 `lang` 优先于上次保存的偏好。语言、视图和客户端切换按钮支持键盘；复制在浏览器允许时优先使用 Clipboard API，离线环境可回退为选区复制。页面明确区分数字净空验证、无损功率模型与待实测的 PER。
 
+The Studio command runs locally from the repository root. Verify the public 399 nm example in a fresh directory before publishing. Its board size and branch counts appear on the left of the page. Keep the separate 532 nm assembly and its clearance evidence labeled on the right. Reference designs carry no manufacturing release.
+
 ~~~sh
+python3 harness.py design examples/quickstart/399.json -o results/399
+python3 harness.py verify results/399
 python3 scripts/build_showcase.py
 python3 scripts/build_showcase.py --check
 python3 tests/showcase_acceptance.py
@@ -12,7 +16,11 @@ python3 tests/showcase_acceptance.py
 
 Optional artwork regeneration needs `fontTools`, `resvg-py 0.5.0`, a locally licensed CJK font and a sans-serif font for the schematic. Select the appropriate face index for a font collection. Only document outlines are exported; the system CJK font itself is not distributed.
 
+The Studio command runs locally from the repository root. Verify the public 399 nm example in a fresh directory before publishing. Its board size and branch counts appear on the left of the page. Keep the separate 532 nm assembly and its clearance evidence labeled on the right. Reference designs carry no manufacturing release.
+
 ~~~sh
+python3 harness.py design examples/quickstart/399.json -o results/399
+python3 harness.py verify results/399
 python3 scripts/build_showcase.py --covers \
   --cjk-font /path/to/cjk-font.ttc --cjk-index 11 \
   --schematic-font /path/to/sans-serif.ttf

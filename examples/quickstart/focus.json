@@ -1,0 +1,18 @@
+{
+  "graph": {
+    "format": "hksop-optical-graph-v1",
+    "name": "780 nm • Gaussian focus",
+    "nodes": [
+      {"id": "Input", "type": "LaserSource", "params": {"wavelength_nm": 780, "diameter_mm": 2, "power_mw": 5}},
+      {"id": "Objective", "type": "Lens", "params": {"f_mm": 100}},
+      {"id": "Atoms", "type": "TargetPlane", "params": {"target_waist_um": 24.83, "waist_tolerance_um": 0.2, "max_abs_defocus_mm": 0.05}}
+    ],
+    "links": [
+      {"id": "L1", "u": "Input.front", "v": "Objective.a", "exact_mm": 100},
+      {"id": "L2", "u": "Objective.b", "v": "Atoms.front", "exact_mm": 100}
+    ]
+  },
+  "goals": {
+    "Atoms": {"min_power_mw": 4.9, "freq_shift_mhz": 0, "pol": "P", "direction": [1, 0, 0]}
+  }
+}

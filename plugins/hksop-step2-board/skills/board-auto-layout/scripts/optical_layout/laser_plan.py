@@ -1,7 +1,7 @@
 """Opt-in, review-only hardware shortlist for a single laser feeding PBS taps."""
 import math
 
-from .lowering import MOTORIZED_WAVEPLATE, kit_for, pbs_split_waveplate_ids
+from .lowering import MOTORIZED_WAVEPLATE, kit_for, mirror_kit, pbs_split_waveplate_ids, public_manual
 
 
 TAP = "mt-cube-pbs-1inch-vertical-r1"
@@ -46,10 +46,12 @@ def laser_plan(graph, inventory, *, pitch=25, max_cw_mw=None):
         raise ValueError("Laser selection requires a valid optical trace")
     nodes = {n["id"]: n for n in data["nodes"]}
     sources = [n for n in nodes.values() if n["type"] in ("LaserSource", "FiberSource")]
-    if (len(sources) != 1 or sources[0]["type"] != "LaserSource"
+    if (len(sources) != 1
             or not any(n["type"] == "PBS" for n in nodes.values())):
-        raise ValueError("Use the laser plan for one laser with PBS taps")
+        raise ValueError("Use the laser plan for one laser or fiber source with PBS taps")
     source = sources[0]["params"]
+    fiber = sources[0]["type"] == "FiberSource"
+    steer = mirror_kit(True) if public_manual() else STEER
     wavelength = source["wavelength_nm"]
     if pitch not in (12.5, 25):
         raise ValueError("Unsupported M6 pitch")
@@ -70,6 +72,25 @@ def laser_plan(graph, inventory, *, pitch=25, max_cw_mw=None):
                     and nodes[peer.split(".")[0]]["type"] != "BeamDump"):
                 shutters.append({"after": port, "before": peer, "link": link["id"]})
 
+    if fiber:
+        # Count the transmitted final output too. Earlier transmitted ports continue the bus.
+        peers = {link[a]: link[b] for link in data["links"] for a,b in (("u","v"),("v","u"))}
+        for link in data["links"]:
+            for port, peer in ((link["u"],link["v"]),(link["v"],link["u"])):
+                if not port.endswith(".p3") or nodes[port.split(".")[0]]["type"] != "PBS":
+                    continue
+                downstream = peer
+                seen = set()
+                while downstream and downstream not in seen:
+                    seen.add(downstream)
+                    n, pin = downstream.split(".")
+                    if nodes[n]["type"] == "FiberCoupler":
+                        shutters.append({"after": port,"before": peer,"link": link["id"]})
+                        break
+                    if not nodes[n]["type"].endswith("Waveplate") or pin != "a":
+                        break
+                    downstream = peers.get(n+".b")
+
     def consider(key, role, kit, count=1):
         record = slim.get(kit)
         available = kit in kits and record and record.get("placementAllowed") is True
@@ -86,10 +107,12 @@ def laser_plan(graph, inventory, *, pitch=25, max_cw_mw=None):
         size = p.get("aperture_inch")
         if kind == "PBS":
             back = key in returning
-            kit = {1: TAP, 0.5: RETURN}.get(size)
+            kit = {1: kit_for(node) if fiber else TAP, 0.5: RETURN}.get(size)
             consider(key, "return_pbs" if back else "split_pbs", kit)
             if size != (0.5 if back else 1):
                 review.append(dict(node=key, reason="review_nonstandard_pbs_size"))
+            if fiber:
+                review.append(dict(node=key, reason="verify_pbs_coating_at_design_wavelength"))
             if kit == TAP and not 420 <= wavelength <= 680:
                 items[key]["kitId"] = None
                 review.append(dict(node=key, reason="replace_PBS641_out_of_band"))
@@ -123,9 +146,9 @@ def laser_plan(graph, inventory, *, pitch=25, max_cw_mw=None):
             if key in folds.values() and p["steering_mirrors"]:
                 review.append(dict(node=key, reason="check_explicit_and_implicit_mirror_count"))
             if p["steering_mirrors"]:
-                consider(key + ".steering", "steering", STEER, p["steering_mirrors"])
+                consider(key + ".steering", "steering", steer, p["steering_mirrors"])
             review.append(dict(node=key, reason="check_pm_axis_focus_travel_and_tail"))
-        elif kind == "HalfWaveplate" and key in splitters and p["actuation"] != "manual":
+        elif kind == "HalfWaveplate" and key in splitters and (p["actuation"] == "motorized" or (p["actuation"] is None and not public_manual())):
             spot = node["computed"].get("max_spot_diameter_mm")
             plate = slim.get(MOTORIZED_WAVEPLATE, {})
             aperture = min(8, plate.get("planningApertureMm") or 8, plate.get("clearApertureMm") or 8)

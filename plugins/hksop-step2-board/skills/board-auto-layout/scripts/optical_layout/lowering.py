@@ -3,6 +3,7 @@ from functools import lru_cache
 from collections import defaultdict
 import json
 import math
+import os
 from .hksop_runtime import library_root
 
 STANDARD_BOARDS = [(250,200),(300,200),(350,250),(450,300),(450,350),(500,350),(600,450),(750,500),(900,600)]
@@ -12,6 +13,20 @@ TERMINALS = {"Camera","Photodiode","BeamDump","TargetPlane","FiberCoupler"}
 MOTORIZED_WAVEPLATE = "waveplate-motorized-yxra40-r1"
 SINGLE_WAVEPLATES = {"HalfWaveplate", "QuarterWaveplate"}
 V = ((1,0),(0,1),(-1,0),(0,-1))
+
+
+def public_manual():
+    """Only explicit opt-in may choose the public manual mounts."""
+    profile = os.environ.get("HKSOP_LAYOUT_PROFILE", "default")
+    if profile not in ("default", "public-manual"):
+        raise ValueError("Unknown HKSOP_LAYOUT_PROFILE: " + profile)
+    return profile == "public-manual"
+
+
+def mirror_kit(steer):
+    if public_manual():
+        return "adjustable-1-45" if steer else "fixed-1-45"
+    return "uma1-r8-mt-" + ("am1s5" if steer else "flf1s") + "-45"
 
 
 def catalog():
@@ -59,7 +74,9 @@ def bounds(poly):
 def kit_for(n):
     t,p=n["type"],n["params"]
     large=p.get("aperture_inch",1)>=1
-    if t=="PBS":return "mt-cube-pbs-1inch-m1-r1" if large else "uma1-r8-pbs05-0"
+    if t=="PBS":
+        if large:return "mt-cube-pbs-1inch-m1-r1"
+        return "new-pbs-05" if public_manual() else "uma1-r8-pbs05-0"
     if t=="NPBS":return "mt-cube-bs-1inch-m1-r1"
     if t in ("Dichroic","SamplerPlate"):return "fixed-dichroic-1inch-45-r1"
     if t in ("FiberSource","FiberCoupler"):return "fiber-coupling-mft-rear-r3"
@@ -72,7 +89,10 @@ def kit_for(n):
     if t=="Camera":return "new-camera-flir"
     if t=="Photodiode":return "new-pd"
     if t=="Aperture":return "new-iris"
-    if t=="RetroMirror":return "uma1-r8-mt-am1s5-0"
+    if t=="RetroMirror":
+        if public_manual():
+            return {0.5:"adjustable-05-90", 1:"adjustable-1-90", 2:"new-mirror-adjustable-2inch"}.get(p.get("aperture_inch", 1))
+        return "uma1-r8-mt-am1s5-0"
     if t=="HeightShift":
         heights=(p["in_height_mm"],p["out_height_mm"])
         return next((k for k,v in catalog()[1].items() if v["primitive"]=="height_shift"
@@ -123,23 +143,45 @@ def pbs_split_waveplate_ids(graph):
     return selected
 
 
-def lower(graph, stages, hardware=None):
+def lower(graph, stages, hardware=None, *, selection=None):
     hardware=hardware or {}
     nodes={n["id"]:{**n,"kit":kit_for(n),"hardware":hardware.get(n["id"],{})} for n in graph["nodes"]}
+    manual_profile = public_manual()
     split_plates = pbs_split_waveplate_ids(graph)
     for key, spec in nodes.items():
         hw = spec["hardware"]
+        if selection:
+            spec["kit"] = selection["mechanicalCandidates"][key]["kitId"]
+        if manual_profile:
+            for request in (hw, spec["params"]):
+                if request.get("actuation") in ("motorized", "piezo") or request.get("steeringActuation") == "motorized":
+                    raise ValueError(f"{key}: public-manual cannot substitute a hand adjustment for {request}")
+            if spec["type"] == "RetroMirror" and not spec["kit"]:
+                raise ValueError(f"{key}: unsupported public manual mirror aperture")
+            if hw.get("kitId") and spec["type"] not in SINGLE_WAVEPLATES | {"DualWaveplate"} and hw["kitId"] != spec["kit"]:
+                raise ValueError(f"{key}: public-manual cannot substitute another mount for {hw['kitId']}")
         if spec["type"] in SINGLE_WAVEPLATES | {"DualWaveplate"}:
+            drives = {v for v in (hw.get("actuation"),spec["params"].get("actuation")) if v is not None}
+            if len(drives) > 1:
+                raise ValueError(f"{key}: contradictory drive requirements")
             chosen = hw.get("kitId")
             if chosen:
                 selectable = catalog()[1].get(chosen)
                 if not selectable or selectable["primitive"] != "waveplate":
                     raise ValueError("Unknown or unavailable waveplate kit: " + chosen)
+                if manual_profile and selectable.get("parameters", {}).get("actuation") != "manual":
+                    raise ValueError(f"{key}: public-manual requires a manual waveplate")
                 spec["kit"] = chosen
-            elif key in split_plates and "manual" not in (hw.get("actuation"), spec["params"].get("actuation")):
+            elif not manual_profile and (key in split_plates or "motorized" in drives) and "manual" not in drives:
+                if MOTORIZED_WAVEPLATE not in catalog()[1]:
+                    raise ValueError(f"{key}: {MOTORIZED_WAVEPLATE} unavailable. For unspecified drives only, select HKSOP_LAYOUT_PROFILE=public-manual.")
                 aperture = catalog()[1][MOTORIZED_WAVEPLATE]["planningApertureMm"]
                 if spec.get("computed", {}).get("max_spot_diameter_mm", 0) <= aperture:
                     spec["kit"] = MOTORIZED_WAVEPLATE
+            if drives:
+                selected = catalog()[1].get(spec["kit"], {}).get("parameters", {}).get("actuation")
+                if selected not in drives:
+                    raise ValueError(f"{key}: {spec['kit']} does not satisfy the requested drive")
         if spec["type"] not in ("FiberSource","FiberCoupler"):continue
         hw=spec["hardware"];head=str(hw.get("collimator",hw.get("lensModel",""))).upper()
         if hw.get("fixedFocus") or head.startswith("F240"):

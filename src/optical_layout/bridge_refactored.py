@@ -117,6 +117,10 @@ def detailed_recipe(graph,model,state,ledger):
         phys_rotation=q.rotation*90
         settings=optical_settings(n,q,0 if custom else phys_rotation,waves)
         primitive=slim[kit]["primitive"] if kit else ("source" if q.kind in SOURCES else "terminal" if q.kind in ("VerticalFold","SpatialFold","TargetPlane") else "lens_filter")
+        if not kit and q.kind in ("Steer","Fold","RetroMirror"):
+            primitive="mirror"
+        if not kit and q.kind in FOUR:
+            primitive="beamsplitter"
         node=dict(id=k,primitive=primitive,xMm=q.point[0],yMm=q.point[1],nominalAxisHeightMm=relative_z,optics=settings)
         if q.kind=="HeightShift":
             p=n["params"];node.update(mode=p["mode"],inputHeightMm=p["in_height_mm"],outputHeightMm=p["out_height_mm"],
@@ -127,7 +131,7 @@ def detailed_recipe(graph,model,state,ledger):
                         for v in layout["opticalAssembly"]["nodes"] if v["type"]=="mirror"}
         if custom:
             if primitive=="mirror":
-                node.update(inDirDeg=q.head*90,outDirDeg=(q.head+q.hand)*90)
+                node.update(inDirDeg=q.head*90,outDirDeg=(q.head+(2 if q.kind=="RetroMirror" else q.hand))*90)
             if primitive=="beamsplitter":node.update(inDirDeg=q.head*90,worldDiagonalAngleDeg=(q.head*90+45*q.hand)%180)
             datum_type=settings["elementType"] if settings["elementType"]!="dichroic" else "empty"
             datum=dict(opticalType=datum_type,clearApertureMm=settings["clearApertureMm"],portDirectionsDeg=[q.head*90,(q.head*90+180)%360])

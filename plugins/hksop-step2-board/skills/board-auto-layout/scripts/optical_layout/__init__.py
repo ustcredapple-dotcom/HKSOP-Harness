@@ -111,7 +111,7 @@ class PendingHeightShift(RuntimeError):
     """The candidate reaches its hardware handoff before native optical certification."""
 
 
-def run_layer2_pipeline(graph,out,board="auto",pitch=None,height_policy="auto",rationale="",hardware=None,counter_count=4):
+def run_layer2_pipeline(graph,out,board="auto",pitch=None,height_policy="auto",rationale="",hardware=None,counter_count=4,*,selection=None):
     if isinstance(graph,dict):
         if "trace" in graph and graph["trace"].get("valid") is not True:raise ValueError("上游 trace 未通过体检")
         graph=OpticalGraph.from_dict(graph)
@@ -128,7 +128,7 @@ def run_layer2_pipeline(graph,out,board="auto",pitch=None,height_policy="auto",r
         except (ValueError,AttributeError):raise ValueError("板型应为 auto 或 宽x高") from None
         if not all(math.isfinite(v) and 50<=v<=2000 for v in (w,h)):raise ValueError("板型超出设计尺寸范围")
         sizes=[(w,h)]
-    stages=evaluate(d,height_policy);m=lower(d,stages,hardware);z=stages["boardAxisHeightMm"]
+    stages=evaluate(d,height_policy);m=lower(d,stages,hardware,selection=selection);z=stages["boardAxisHeightMm"]
     rationale=rationale or f'{graph.name}。原始光学设计的输入、端口、机制及工作点见 Step 2。名义光高 {z:g} mm，板型 {board}，孔距 {pitch:g} mm。'
     save(out/"step1_design_rationale.md","# "+graph.name+"\n\n"+rationale+"\n")
     save(out/"step2_graph.py",graph_code(graph));save(out/"step2_trace.json",d);save(out/"step2_schematic.svg",render_svg(graph,d))
@@ -137,6 +137,12 @@ def run_layer2_pipeline(graph,out,board="auto",pitch=None,height_policy="auto",r
     # Alternative root/branch orders sample distinct topology families before refining.
     seeds=list(dict.fromkeys([0,4,1,5,3,126,131,129,2,7,19,51,83,95,118,143]+list(range(160))))
     pattern=topology(m)
+    if selection:
+        if not pattern:
+            raise ValueError("Selection routing currently requires a planar PM fiber PBS comb, with two steering mirrors per output and no stages")
+        m["selection"]=selection
+        if z != d["default_plane_height_mm"]:
+            raise ValueError("Selected axis height cannot be changed automatically")
     if pattern and board=="auto":
         sizes=sorted(set(STANDARD_BOARDS+[(w,h) for w in (400,425,450,475,500) for h in (225,250,275,300,325)]),key=lambda wh:(wh[0]*wh[1],wh))
     for w,h,pitch in [(w,h,p) for p in ([pitch,25.] if requested_pitch is None and pitch==12.5 else [pitch]) for w,h in sizes]:
@@ -155,6 +161,13 @@ def run_layer2_pipeline(graph,out,board="auto",pitch=None,height_policy="auto",r
                 from .reference_routes import registered
                 states=chain(registered(m,w,h,pitch),states)
             for s in states:
+                if selection:
+                    from .selection import check_geometry
+                    try:
+                        check_geometry(selection,s,w,h,pitch)
+                    except FitError as exc:
+                        fail[str(exc)]+=1
+                        continue
                 if pattern:
                     from .footprints import conflicts
                     blocked=conflicts(s)
@@ -167,7 +180,7 @@ def run_layer2_pipeline(graph,out,board="auto",pitch=None,height_policy="auto",r
                         actual=realized_graph(graph,trial,z)
                         if not actual["trace"]["valid"]:
                             raise FitError("实际板长的光学追迹失败 "+str([v["code"] for v in actual["trace"]["diagnostics"] if v["level"]=="ERROR"]))
-                        live=lower(actual,stages,hardware)
+                        live=lower(actual,stages,hardware,selection=selection)
                         lines=[]
                         for link,path in trial.paths.items():
                             radius=max((max(b["start"]["diameter_mm"],b["end"]["diameter_mm"])/2 for b in live["beams"][link]),default=.25)
@@ -179,6 +192,10 @@ def run_layer2_pipeline(graph,out,board="auto",pitch=None,height_policy="auto",r
                                 poses[key]=pose(live["nodes"][key],q.point,q.head,q.hand,q.stage,q.stage_rot)
                         trial=State(poses,trial.paths,lines,union([support(q) for q in poses.values()]),trial.folds)
                         ledger=snap(live,trial,w,h,pitch,counter_count)
+                        if selection:
+                            if ledger["wishes"]:
+                                raise FitError("Selection requires direct registered mounts")
+                            ledger["shutterReservations"]=check_geometry(selection,trial,w,h,pitch,ledger)
                         if direct_only and ordinal!=0 and any(wish["trigger"]=="off_grid_adapter" for wish in ledger["wishes"]):
                             raise FitError("刚性安装相位待调整")
                         if unknown_shifts:
@@ -209,6 +226,11 @@ def run_layer2_pipeline(graph,out,board="auto",pitch=None,height_policy="auto",r
         if chosen:break
     if not chosen:
         save(out/"step4_folding_plan.json",dict(valid=False,trials=logs))
+        if selection:
+            causes=Counter()
+            for log in logs:
+                causes.update(log.get("rejected",{}))
+            raise FitError("No verified layout with all shutter reservations within search budget: "+str(causes.most_common(3) or "insufficient space or incompatible route constraints"))
         raise FitError("在登记的板型和搜索预算内未取得可验证的方案；详见 "+str(out/"step4_folding_plan.json"))
     state,live,ledger,report,coverage,actual=chosen
     for node,decision in stages["nodes"].items():

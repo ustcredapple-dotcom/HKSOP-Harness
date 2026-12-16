@@ -13,6 +13,10 @@ python3 scripts/optical_graph_to_board.py trace.json --laser-aom-plan --pitch 25
 
 读取 `laser-aom-plan.json`。按节点列出机械候选 `candidateKitId`、数量、当前 Tier 与待核原因。缺库、禁用、参考光学件波段冲突或缺底座时保留缺口，不能据此采购。即使 `kitId` 非空也须核实具体型号。程序根据实际往返链路识别双程，按标准 p1 入、p2 取光、p3 继续主干的拓扑列出光闸位置。非标准端口另核。按工程资料补齐 `review` 和实物 WISH，回填到实际排板。此模式不调用排板求解器，不生成原生工程。
 
+## 按确认单排板
+
+平面保偏光纤输入、PBS 串联、各输出一片波片和两面转向镜接耦合头时，可复制选型单并逐项补充 approval.review 的 evidence，确认完毕后把 approval.confirmed 设为 true。用同一个图和同一库运行 --selection reviewed.json，沿用原有配置和孔距。更换组件或光图后重做选型。核对 selection-verification.json 的套件绑定与每处光闸的四个独立预留孔。任何缺件、未审核或不支持的拓扑须停止此项排板，保留需求和原因。证据文字须人工核实，不能凭此放行制造。
+
 ## 从功能选套件
 
 | 功能 | 候选与条件 |

@@ -65,6 +65,11 @@ def check(args,receipt):
     if root in args.output.resolve().parents:raise ValueError("输出必须在元件库之外")
     pending=[x.get("wishId",x["id"]) for x in layout["instances"] if x.get("placeholder")]
     if pending:receipt["pendingCAD"]=pending;raise ValueError("仍有黄色占位件；请到 hksop-custom-part 完成定制件及复验")
+    strict = bool(args.requirements)
+    if strict:
+        from strict_evidence import bind
+        receipt["releaseEvidence"] = bind(args.project.read_bytes(), args.requirements.read_bytes(),
+                                          args.selection.read_bytes(), args.geometry.read_bytes())
     config=local_environment(root)
     env=dict(os.environ,PYTHONDONTWRITEBYTECODE="1")
     if importlib.util.find_spec("OCP") is None:
@@ -93,6 +98,7 @@ def check(args,receipt):
         args.geometry=prepare(args.project,root,Path(generated.name),segments)
     heads={}
     if requires_focus:
+        from prepare_geometry import focus_rays, select_head, focus_extension
         from fiber_audit import local_check,bounds_from_world,final_bounds
         from solid_scene import source,pose,bbox
         aux=json.loads(args.geometry.read_bytes())
@@ -100,9 +106,18 @@ def check(args,receipt):
             rec=aux.get("instances",{}).get(key,{})
             focus=rec.get("focus")
             if not focus:raise ValueError(key+" 的前镜后纤缺少实模调焦登记")
+            rays = focus_rays(key, segments)
+            select_head(rec, key, rays)
+            inst = next(n for n in layout["instances"] if n["id"] == key)
+            # An explicit geometry file must not silently drop the extension to the front lens.
+            extensions = {s["id"]: s for s in aux.get("spatialSegments", [])}
+            for index, ray in enumerate(rays):
+                expected = focus_extension(inst, rec, ray, index)
+                actual = extensions.get(expected["id"], {})
+                if any(actual.get(k) != v for k, v in expected.items()):
+                    raise ValueError("调焦头前镜光段缺失或不一致 " + key)
             f=(args.geometry.parent/rec["step"]).resolve()
             heads[key]=dict(local_check(f,rec["sha256"],focus["bflMm"]))
-            inst=next(n for n in layout["instances"] if n["id"]==key)
             loc=pose(inst["xMm"],inst["yMm"],0,inst["rotationDeg"])
             parts=[(name,bbox(s.Moved(loc))) for name,s in source(f,rec["sha256"])[2] if name.startswith("moving ")]
             bounds_from_world(key,parts,heads[key],project)
@@ -115,6 +130,15 @@ def check(args,receipt):
             raise ValueError("复合件无可核验三维追迹 "+row["id"])
     segments.extend(proofs.get("additionalSegments",[]))
     board=registered_board or board_solid(layout,proofs.get("cutouts",[]),threaded=bool(args.assembly));items.append(("main-board",board,None))
+    annex = json.loads(args.geometry.read_bytes()) if args.geometry else {}
+    if "audit" in annex:
+        from mechanical_audit import mechanical_audit, reserve_bodies
+        scope = annex["audit"]
+        items.extend(reserve_bodies(scope["reservations"]))
+        receipt["mechanicalAudit"] = mechanical_audit(items, scope)
+    if proofs.get("additionalSegments"):
+        from mechanical_audit import check_ports
+        check_ports(items, proofs["additionalSegments"])
     blocked=[];rows=[];seen=set();instance_minima={}
     for r in segments:
         start,end=r["a"],r["b"]
@@ -153,7 +177,12 @@ def check(args,receipt):
                    geometry=proofs,nativeVerify=True,segments=rows,obstructions=blocked,bodyCount=len(items),
                    minimumClearanceByInstanceMm=instance_minima,
                    catalogVersion=optics["catalogVersion"])
-    if args.assembly and not blocked:
+    if "mechanicalAudit" in receipt:
+        receipt["valid"] = not blocked and receipt["mechanicalAudit"]["valid"]
+    if strict and receipt["valid"]:
+        from strict_evidence import verify_strict
+        verify_strict(receipt, receipt["releaseEvidence"])
+    if args.assembly and receipt["valid"]:
         args.assembly.parent.mkdir(parents=True,exist_ok=True)
         with tempfile.TemporaryDirectory(dir=args.assembly.parent) as tmp:
             draft=Path(tmp)/"assembly.step";write_assembly(draft,assembly,board)
@@ -165,13 +194,18 @@ def check(args,receipt):
                 draft=Path(tmp)/"board.step";write_board(draft,board)
                 receipt["boardStepSha256"]=digest(draft);os.replace(draft,args.board_step)
     report(args.output,receipt);print(f"{len(rows)} rays, {len(items)} bodies, {len(blocked)} intersections")
-    return int(bool(blocked))
+    return int(not receipt["valid"])
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("project",type=Path);p.add_argument("-o","--output",type=Path,default=Path("beam_clearance_3d.json"))
     p.add_argument("--root",type=Path)
+    p.add_argument("--requirements", type=Path, help="核验逐项需求，并启用完整机械检查")
+    p.add_argument("--selection", type=Path, help="绑定工程的逐实例选型回执")
     p.add_argument("--geometry",type=Path,help="经核实且绑定项目 SHA256 的附加 CAD 登记");p.add_argument("--assembly",type=Path);p.add_argument("--board-step",type=Path)
     p.add_argument("--factor",type=float,default=1.5);p.add_argument("--margin",type=float,default=.1);args=p.parse_args()
+    if (args.requirements or args.selection) and not all((args.requirements, args.selection, args.geometry,
+                                                           args.assembly, args.board_step)):
+        p.error("制造核验需要 --requirements --selection --geometry --assembly --board-step")
     if not math.isfinite(args.factor) or args.factor<1 or not math.isfinite(args.margin) or args.margin<0:p.error("光束因子至少 1，径向余量须非负")
     try:
         args.root = library_root(args.root)
@@ -179,10 +213,11 @@ def main():
         p.error(str(exc))
     if args.board_step and not args.assembly:p.error("--board-step 随 --assembly 生成")
     destinations=[p.resolve() for p in (args.output,args.assembly,args.board_step) if p is not None]
-    if len(set(destinations))!=len(destinations) or args.project.resolve() in destinations:p.error("输入和各输出须使用不同路径")
+    inputs = {p.resolve() for p in (args.project, args.geometry, args.requirements, args.selection) if p}
+    if len(set(destinations))!=len(destinations) or inputs.intersection(destinations):p.error("输入和各输出须使用不同路径")
     for dest in destinations:
         if any(root in dest.resolve().parents for root in (args.root.resolve(),args.root.resolve().parent/"HKSOP")):p.error("输出目录必须在受保护库外")
     receipt=dict(format="hksop-beam-clearance-3d-v1",projectSha256=digest(args.project),valid=False,radiusMultiplier=args.factor,marginMm=args.margin)
     try:return check(args,receipt)
-    except (ValueError,KeyError,TypeError,OSError,RuntimeError,ImportError) as e:receipt["valid"]=False;receipt["error"]=str(e);report(args.output,receipt);print(str(e),file=sys.stderr);return 2
+    except (ValueError,KeyError,TypeError,OSError,RuntimeError,ImportError,IndexError,AttributeError,ArithmeticError) as e:receipt["valid"]=False;receipt["error"]=str(e);report(args.output,receipt);print(str(e),file=sys.stderr);return 2
 if __name__=="__main__":sys.exit(main())

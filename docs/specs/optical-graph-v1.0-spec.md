@@ -46,7 +46,7 @@ $$\sum d_{\text{air\_link}} + \sum t_{\text{intermediate}} = \text{exact\_mm} \p
 
 > [!IMPORTANT]
 > **v1.0 距离口径定型约定（空气端面几何距离 vs 内部光程焦移）**：
-> 所有 `link` 和 `span` 填写的都是**光学元件端面之间的真实空气/几何空间距离**（这样第二层可以直接对着它量孔位、排延长块，不会差一两毫米）；而 `Window`、`PBS` 棱镜体、`AOM` 晶体内部的折射光程 $d/n$ 以及平板造成的近轴焦点后移 $\Delta = t(1 - 1/n)$，**全部由第一层纯光学模拟器在后台自动计入高斯追迹**。
+> `link` 指端面间空气距离，`span` 还计入中间元件给出的几何厚度 d。窗片按折射率传播。PBS、AOM 和波片需同时给出 `thickness_mm` 和 `refractive_index`，否则沿用零厚度理想模型。等效平板中 q 增量为 d/n，相位对应光程 nd。详见[光学参数与验收](../physics.md)。
 
 ---
 
@@ -69,11 +69,11 @@ $$\sum d_{\text{air\_link}} + \sum t_{\text{intermediate}} = \text{exact\_mm} \p
 3. **`FiberCoupler(mode="SM_PM", design_diameter_mm=None, required_pol="P", steering_mirrors=2)`**
    - 单模/保偏光纤耦合接收端。`steering_mirrors=2` 表示逻辑上直接连光路，第二层落板时自动在其前方配置 2 面指向耦合调节反射镜。
 4. **`Photodiode(label="", bandwidth_mhz=None)`**
-   - 光电探测器接收端（含高速拍频或直流锁频信号采集）。
+   - 指定带宽时，任一有效拍频超出带宽触发 `pd_bandwidth_exceeded`。
 5. **`Camera(label="")`**
    - 相机监控端（光斑轮廓、合束重合度监测）。
 6. **`TargetPlane(label="", target_waist_um=None)`**
-   - 物理实验作用靶面（真空腔内原子团中心、离子阱中心或目标焦点面）。
+   - 靶面按束腰半径（μm）与轴向离焦（mm）分别检查。可显式设 `waist_tolerance_um` 和 `max_abs_defocus_mm`，默认规则见[光学参数与验收](../physics.md)。
 7. **`BeamDump(monitor_pd=False)`**
    - 废光吸收光阱。`monitor_pd=True` 表示自带后置功率监测探头的光阱（常用于从杂散/废偏振端口实时监控激光功率波动）。
 8. **`RetroMirror(aperture_inch=1.0, actuation="manual")`**
@@ -94,7 +94,7 @@ $$\sum d_{\text{air\_link}} + \sum t_{\text{intermediate}} = \text{exact\_mm} \p
 11. **`QuarterWaveplate(aperture_inch=1.0, *, fast_axis_deg=None, target_pol=None, double_pass_flip=False, note="")`**
     - 四分之一波片。设置 `fast_axis_deg=45.0` 或 `double_pass_flip=True` 时，线偏振往返双通自动转为正交线偏振（`P <-> S`）；也可设 `target_pol="LHC" | "RHC" | "linear"` 由模拟器求解（全部留空同样判为构图错误）。
 12. **`DualWaveplate(aperture_inch=1.0, *, target_pol="P", qwp_deg=None, hwp_deg=None, note="")`**
-    - `QWP + HWP` 组合全偏振整形器，可将任意已知或未知椭圆偏振态整形为纯目标线偏振（对应库内双波片调整架）。
+    - `QWP + HWP` 按输入 Jones 场和理想延迟求目标角度。若输入仅标注为 elliptical，程序使用示例椭偏态，实物须测量。
 13. **`Aperture(diameter_mm)`**
     - 物理光阑/空间滤孔。
 14. **`Window(thickness_mm, material="UVFS", refractive_index=None, clear_aperture_mm=25.0)`**
@@ -107,7 +107,7 @@ $$\sum d_{\text{air\_link}} + \sum t_{\text{intermediate}} = \text{exact\_mm} \p
 16. **`Isolator(wavelength_nm, clear_aperture_mm=4.5, output_pol="P")`**
     - 法拉第光隔离器：仅允许 `.a -> .b` 正向通过并校准到 `output_pol`；任何沿相反方向射入 `.b` 口的回光均在内部隔离吸收，严禁再从 `.a` 输出（模拟器会对回击隔离器的错误分支报出 `isolator_reverse_blocked`）。
 17. **`AOM(rf_mhz, order=+1, active_aperture_mm=1.5, zero_order_blocked=True)`**
-    - 声光调制器：`.a -> .b` 正向通过取 `order` 级衍射（如 `+1` 或 `-1`），频移量为 $\text{order} \times f_{\text{RF}}$；若在猫眼配置中经端镜原路返回、从 `.b -> .a` 二次通过同一衍射级，总频移自动叠加为 $2 \times \text{order} \times f_{\text{RF}}$ 且衍射角自动共轭归零。
+    - 每程频移为级次乘射频。可用 `efficiency`、`acoustic_velocity_m_s` 估算选定级和零级的功率与方向。理想猫眼往返时外偏角相消，频移叠加。排板仍采用标称轴，逐程零级去向需另验。
 
 ### 3.3 C 类 · 四口十字分束与合束元件（唯一端口：`.p1`、`.p2`、`.p3`、`.p4`）
 
@@ -131,7 +131,7 @@ $$\sum d_{\text{air\_link}} + \sum t_{\text{intermediate}} = \text{exact\_mm} \p
 
 4 种四口标准元件如下：
 
-18. **`PBS(aperture_inch=1.0)`**：偏振分束立方体，**`"P"` 偏振透射、`"S"` 偏振反射**。
+18. **`PBS(aperture_inch=1.0)`** 默认 P 透射、S 反射。可指定 `extinction_db` 计算双端漏光。
 19. **`NPBS(aperture_inch=1.0, reflect_ratio=0.5)`**：非偏振分束立方体，按固定比例 `reflect_ratio` 反射、`1 - reflect_ratio` 透射。
 20. **`SamplerPlate(aperture_inch=1.0, reflect_ratio=0.02)`**：微弱抽样分束片，遵守相同四口配对（弱反射由 `reflect_ratio` 决定）。
 21. **`Dichroic(aperture_inch=1.0, pass_wavelengths_nm=..., reflect_wavelengths_nm=...)`**：双色镜，按波长列表决定走透射配对还是反射配对。

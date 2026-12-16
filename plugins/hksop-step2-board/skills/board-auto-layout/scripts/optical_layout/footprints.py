@@ -1,6 +1,6 @@
 """Conservative convex projections of measured component outlines for planar clearance."""
 from functools import lru_cache
-from .lowering import MOTORIZED_WAVEPLATE,bounds,catalog,rectangle,rot,xy
+from .lowering import public_manual, MOTORIZED_WAVEPLATE,bounds,catalog,rectangle,rot,xy
 def hull(points):
     def cross(o,a,b):return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])
     pts=sorted(set(points))
@@ -70,7 +70,7 @@ def fit_comb_controls(state, shifted=frozenset()):
 
 
 def conflicts(state,boxes=None):
-    if any(q.kit == MOTORIZED_WAVEPLATE for q in state.poses.values()):
+    if public_manual() or any(q.kit == MOTORIZED_WAVEPLATE for q in state.poses.values()):
         clash = overlapping_controls(state)
         if clash:
             return " 与 ".join(k for k, _ in clash)+" 手位重叠"

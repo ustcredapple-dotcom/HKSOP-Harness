@@ -1,4 +1,4 @@
-name: Offline acceptance
+name: Public design acceptance
 on: [push, pull_request]
 permissions:
   contents: read
@@ -22,3 +22,39 @@ jobs:
       - run: python3 tests/plugins_acceptance.py --offline
       - run: python3 tests/packaging_regression.py
       - run: python3 tests/showcase_acceptance.py
+      - run: python3 tests/physics_checks.py
+      - run: python3 tests/design_checks.py
+      - run: python3 tests/studio_checks.py
+      - run: python3 tests/report_checks.py
+      - run: python3 tests/drawing_checks.py
+      - run: python3 harness.py design examples/quickstart/399.json -o results/public
+      - run: python3 harness.py verify results/public
+      - name: Check the installed command without using checkout imports
+        run: |
+          python3 -m pip install . --no-deps
+          cd "$RUNNER_TEMP"
+          hksop design --request "780 nm 60 mW AUTO +100 MHz, DIR 0 MHz" -o pm-review
+          hksop verify pm-review
+  public-engineering:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      HKSOP_ROOT: ${{ github.workspace }}/../HKSOP
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python3 harness.py setup-core "$HKSOP_ROOT"
+      - run: python3 tests/native_checks.py -v
+      - run: python3 tests/selection_checks.py -v
+      - run: python3 -m pip install ".[cad]"
+      - run: python3 tests/cad_checks.py --require-cad
+      - run: python3 tests/manufacturing_checks.py --require-cad
+      - name: Replay one five-arm project through every public stage
+        run: |
+          python3 harness.py design examples/quickstart/399.json --cad --native "$HKSOP_ROOT" -o results/end-to-end
+          python3 harness.py verify results/end-to-end

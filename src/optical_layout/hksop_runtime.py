@@ -1,4 +1,6 @@
 """Resolve the read-only HKSOP installation and a working Node for this process."""
+from contextlib import contextmanager
+from contextvars import ContextVar
 import json
 import os
 from pathlib import Path
@@ -6,6 +8,19 @@ import shutil
 import subprocess
 
 DSH_NODE = Path.home() / ".dsh/dsh-runtimes/dsh-primary-runtime/dependencies/node/bin/node"
+
+
+_library_override = ContextVar("hksop_root", default=None)
+
+
+@contextmanager
+def using_library(root):
+    """Scope the selected library to a single run without mutating os.environ."""
+    token = _library_override.set(library_root(root))
+    try:
+        yield
+    finally:
+        _library_override.reset(token)
 
 
 def sibling_libraries():
@@ -20,7 +35,7 @@ def sibling_libraries():
 
 def library_root(override=None):
     """Explicit choices are validated before looking for a neighbouring checkout."""
-    selected = override or os.environ.get("HKSOP_ROOT")
+    selected = override or _library_override.get() or os.environ.get("HKSOP_ROOT")
     candidates = [Path(selected)] if selected else sibling_libraries()
     for candidate in candidates:
         root = candidate.expanduser().resolve()

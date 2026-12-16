@@ -6,5 +6,7 @@ from .schema import (
     VerticalFold, Window, COMPONENTS, GraphError,
 )
 from .simulator import trace_graph, validate_graph
+from .physics import scan_aom, two_mirror_cavity
 
-__all__ = ["OpticalGraph", "GraphError", "trace_graph", "validate_graph", *COMPONENTS]
+__all__ = ["OpticalGraph", "GraphError", "trace_graph", "validate_graph",
+           "scan_aom", "two_mirror_cavity", *COMPONENTS]

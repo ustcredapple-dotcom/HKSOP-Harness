@@ -224,15 +224,15 @@ def smoke(root,out,tmp,native):
     frozen=dict(revision=read(std)["catalogVersion"]+" / standard-fiber-link",files=[
         dict(path=name,sha256=sha(end/name),role=role,audiences=audiences) for name,(role,audiences) in roles.items()])
     save(end/"release.json",frozen)
-    audit["exportPackages"]=command(py(exporter/"export_packages.py",end/"release.json","-o",end),tmp,env)
-    import zipfile
-    for audience in ("manufacturing","customer"):
-        with zipfile.ZipFile(end/(audience+"_package.zip")) as archive:
-            expect(archive.testzip() is None and set(archive.namelist())=={name for name,(_,auds) in roles.items() if audience in auds}|{"release-manifest.json"},"交付包文件")
+    audit["exportPackages"]=command(py(exporter/"export_packages.py",end/"release.json","-o",end,"--dry-run"),tmp,env)
+    check=read(end/"delivery-check.json")
+    expect(check["dryRun"] and not check["manufacturing_released"] and
+           set(check["archives"])=={"customer_package.zip","manufacturing_package.zip"}
+           and not list(end.glob("*_package.zip")), "dry run must not release manufacturing files")
     expect(not (home/".gemini").exists() and not (home/".codex").exists(),"创建了用户全局配置")
     handoffs={}
     for label,folder,files in [("optics",a,["graph.py","trace.json","schematic.svg"]),("board",b,["project.zzoptics.json","verification.json","custom-wishes.json","step6_board_layout.svg"]),
-            ("custom",c,["cad-tasks.json"]),("manufacture",end,["beam_clearance_3d.json","blocked.json","oversized-tube.json","assembly.step","manufacturing_package.zip","customer_package.zip","board-drawing.svg"]),("standard",s2,["project.zzoptics.json","verification.json"])]:
+            ("custom",c,["cad-tasks.json"]),("manufacture",end,["beam_clearance_3d.json","blocked.json","oversized-tube.json","assembly.step","delivery-check.json","board-drawing.svg"]),("standard",s2,["project.zzoptics.json","verification.json"])]:
         dest=out/"smoke"/label;dest.mkdir(exist_ok=True,parents=True)
         for name in files:
             src=folder/name;shutil.copyfile(src,dest/name);handoffs[label+"/"+name]=sha(src)

@@ -80,8 +80,9 @@
     ]
   },
   "__init__.py": {
-    "reason": "Separate optical_graph and optical_layout package APIs.",
+    "reason": "Separate product, optical graph and layout package APIs.",
     "sources": [
+      "src/hksop/__init__.py",
       "src/optical_graph/__init__.py",
       "src/optical_layout/__init__.py"
     ]

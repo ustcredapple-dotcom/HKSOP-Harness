@@ -1,4 +1,5 @@
 """Layer-one optical components and the hksop-optical-graph-v1 interchange format."""
+
 from __future__ import annotations
 
 import math
@@ -32,16 +33,48 @@ class Component:
             value = getattr(self, f.name)
             if value is None or f.name in ("pass_wavelengths_nm", "reflect_wavelengths_nm"):
                 continue
-            if f.name.endswith(("_mm", "_inch", "_nm", "_mhz", "_deg")) or f.name in ("power_mw", "m2", "refractive_index"):
+            if f.name.endswith(("_mm", "_inch", "_nm", "_mhz", "_deg")) or f.name in (
+                "power_mw",
+                "m2",
+                "refractive_index",
+            ):
                 number(value, f.name)
-                if f.name in ("m2", "refractive_index", "wavelength_nm", "rf_mhz", "bandwidth_mhz",
-                              "diameter_mm", "design_diameter_mm", "clear_aperture_mm", "aperture_inch",
-                              "active_aperture_mm") and value <= 0:
+                if (
+                    f.name
+                    in (
+                        "m2",
+                        "refractive_index",
+                        "wavelength_nm",
+                        "rf_mhz",
+                        "bandwidth_mhz",
+                        "diameter_mm",
+                        "design_diameter_mm",
+                        "clear_aperture_mm",
+                        "aperture_inch",
+                        "active_aperture_mm",
+                    )
+                    and value <= 0
+                ):
                     raise GraphError(f"{f.name} must be positive")
-            if f.name in ("split_reflect_ratio", "reflect_ratio"):
+            if f.name in (
+                "split_reflect_ratio",
+                "reflect_ratio",
+                "transmission",
+                "efficiency",
+                "min_overlap",
+            ):
                 if not 0 <= number(value, f.name) <= 1:
                     raise GraphError(f"{f.name} must be in [0, 1]")
-            if f.name in ("monitor_pd", "double_pass_flip", "zero_order_blocked", "allow_uncompensated_pm") and not isinstance(value, bool):
+            if f.name in ("waist_tolerance_um", "max_abs_defocus_mm", "extinction_db", "min_per_db"):
+                number(value, f.name, minimum=0)
+            if f.name in ("mode_waist_um", "acoustic_velocity_m_s"):
+                number(value, f.name, positive=True)
+            if f.name in (
+                "monitor_pd",
+                "double_pass_flip",
+                "zero_order_blocked",
+                "allow_uncompensated_pm",
+            ) and not isinstance(value, bool):
                 raise GraphError(f"{f.name} must be a boolean")
         for key, choices in self.choices.items():
             value = getattr(self, key)
@@ -51,6 +84,13 @@ class Component:
             number(self.power_mw, "power_mw", minimum=0)
             if self.pol == "linear" and getattr(self, "pol_angle_deg", None) is None:
                 raise GraphError("linear source requires pol_angle_deg")
+        for attr in ("qwp_error_deg", "hwp_error_deg", "retardance_error_deg"):
+            if hasattr(self, attr):
+                number(getattr(self, attr), attr)
+        if hasattr(self, "thickness_mm") and not isinstance(self, Window):
+            number(self.thickness_mm, "thickness_mm", minimum=0)
+            if self.thickness_mm > 0 and self.refractive_index is None:
+                raise GraphError("finite optical thickness requires refractive_index")
         self._validate()
 
     choices = {}
@@ -108,11 +148,29 @@ class FiberCoupler(Single):
     steering_mirrors: int = 2
     connector: str = "FC/APC"
     allow_uncompensated_pm: bool = False
+    mode_waist_um: float = None
+    mode_defocus_mm: float = 0.0
+    mode_offset_um: float = 0.0
+    mode_tilt_mrad: float = 0.0
+    min_overlap: float = None
+    min_per_db: float = None
     choices = {"required_pol": (None, "P", "S", "LHC", "RHC"), "connector": ("FC/APC", "FC/PC")}
 
     def _validate(self):
         if type(self.steering_mirrors) is not int or self.steering_mirrors < 0:
             raise GraphError("steering_mirrors must be a nonnegative integer")
+        number(self.mode_defocus_mm, "mode_defocus_mm")
+        number(self.mode_offset_um, "mode_offset_um")
+        number(self.mode_tilt_mrad, "mode_tilt_mrad")
+        if (
+            self.min_overlap is not None
+            or self.mode_defocus_mm
+            or self.mode_offset_um
+            or self.mode_tilt_mrad
+        ) and self.mode_waist_um is None:
+            raise GraphError("Mode matching parameters need mode_waist_um")
+        if self.min_per_db is not None and self.required_pol not in ("P", "S"):
+            raise GraphError("min_per_db requires a P or S reference axis")
 
 
 @dataclass(frozen=True)
@@ -130,10 +188,14 @@ class Camera(Single):
 class TargetPlane(Single):
     label: str = ""
     target_waist_um: float = None
+    waist_tolerance_um: float = None
+    max_abs_defocus_mm: float = None
 
     def _validate(self):
         if self.target_waist_um is not None:
             number(self.target_waist_um, "target_waist_um", positive=True)
+        elif self.waist_tolerance_um is not None:
+            raise GraphError("waist_tolerance_um needs target_waist_um")
 
 
 @dataclass(frozen=True)
@@ -145,6 +207,7 @@ class BeamDump(Single):
 class RetroMirror(Single):
     aperture_inch: float = 1.0
     actuation: str = "manual"
+    transmission: float = None
     choices = {"actuation": ("manual", "piezo", "motorized")}
 
 
@@ -154,6 +217,7 @@ class Lens(Two):
     aperture_inch: float = 1.0
     kind: str = "singlet"
     convex_toward: str = "auto"
+    transmission: float = None
     choices = {"kind": ("singlet", "achromat", "asphere"), "convex_toward": ("auto", "a", "b", "both")}
 
     def _validate(self):
@@ -177,13 +241,33 @@ class HalfWaveplate(_Waveplate):
     split_reflect_ratio: float = None
     actuation: str = None
     note: str = ""
+    transmission: float = None
+    thickness_mm: float = 0.0
+    refractive_index: float = None
+    retardance_error_deg: float = 0.0
     choices = {"actuation": (None, "manual", "motorized"), "target_pol": (None, "P", "S")}
 
-    def __init__(self, aperture_inch=1.0, *, fast_axis_deg=None, target_pol=None, split_reflect_ratio=None, note="", actuation=None):
+    def __init__(
+        self,
+        aperture_inch=1.0,
+        *,
+        fast_axis_deg=None,
+        target_pol=None,
+        split_reflect_ratio=None,
+        note="",
+        actuation=None,
+        transmission=None,
+        thickness_mm=0.0,
+        refractive_index=None,
+        retardance_error_deg=0.0,
+    ):
         self._set_parameters(locals())
 
     def _validate(self):
-        if sum(x is not None for x in (self.fast_axis_deg, self.target_pol, self.split_reflect_ratio)) != 1:
+        if (
+            sum(x is not None for x in (self.fast_axis_deg, self.target_pol, self.split_reflect_ratio))
+            != 1
+        ):
             raise GraphError("HalfWaveplate needs exactly one operating point")
 
 
@@ -195,13 +279,33 @@ class QuarterWaveplate(_Waveplate):
     double_pass_flip: bool = False
     actuation: str = None
     note: str = ""
+    transmission: float = None
+    thickness_mm: float = 0.0
+    refractive_index: float = None
+    retardance_error_deg: float = 0.0
     choices = {"actuation": (None, "manual", "motorized"), "target_pol": (None, "LHC", "RHC", "linear")}
 
-    def __init__(self, aperture_inch=1.0, *, fast_axis_deg=None, target_pol=None, double_pass_flip=False, note="", actuation=None):
+    def __init__(
+        self,
+        aperture_inch=1.0,
+        *,
+        fast_axis_deg=None,
+        target_pol=None,
+        double_pass_flip=False,
+        note="",
+        actuation=None,
+        transmission=None,
+        thickness_mm=0.0,
+        refractive_index=None,
+        retardance_error_deg=0.0,
+    ):
         self._set_parameters(locals())
 
     def _validate(self):
-        if sum((self.fast_axis_deg is not None, self.target_pol is not None, self.double_pass_flip)) != 1:
+        if (
+            sum((self.fast_axis_deg is not None, self.target_pol is not None, self.double_pass_flip))
+            != 1
+        ):
             raise GraphError("QuarterWaveplate needs exactly one operating point")
 
 
@@ -214,12 +318,37 @@ class DualWaveplate(_Waveplate):
     split_reflect_ratio: float = None
     target_pol: str = None
     note: str = ""
+    transmission: float = None
+    thickness_mm: float = 0.0
+    refractive_index: float = None
+    qwp_error_deg: float = 0.0
+    hwp_error_deg: float = 0.0
     choices = {"target_pol": (None, "P", "S"), "order": ("QWP_HWP", "HWP_QWP")}
 
-    def __init__(self, aperture_inch=1.0, order="QWP_HWP", qwp_fast_axis_deg=None,
-                 hwp_fast_axis_deg=None, split_reflect_ratio=None, target_pol=None, note="",
-                 *, qwp_deg=None, hwp_deg=None):
-        if qwp_deg is not None and qwp_fast_axis_deg is not None or hwp_deg is not None and hwp_fast_axis_deg is not None:
+    def __init__(
+        self,
+        aperture_inch=1.0,
+        order="QWP_HWP",
+        qwp_fast_axis_deg=None,
+        hwp_fast_axis_deg=None,
+        split_reflect_ratio=None,
+        target_pol=None,
+        note="",
+        *,
+        qwp_deg=None,
+        hwp_deg=None,
+        transmission=None,
+        thickness_mm=0.0,
+        refractive_index=None,
+        qwp_error_deg=0.0,
+        hwp_error_deg=0.0,
+    ):
+        if (
+            qwp_deg is not None
+            and qwp_fast_axis_deg is not None
+            or hwp_deg is not None
+            and hwp_fast_axis_deg is not None
+        ):
             raise GraphError("Duplicate waveplate axis designation")
         if target_pol is not None and split_reflect_ratio is not None:
             raise GraphError("Choose a target polarization or a PBS split ratio")
@@ -247,6 +376,7 @@ class Window(Two):
     material: str = "UVFS"
     refractive_index: float = None
     clear_aperture_mm: float = 25.0
+    transmission: float = None
 
     def _validate(self):
         number(self.thickness_mm, "thickness_mm", minimum=0)
@@ -274,6 +404,7 @@ class Isolator(Two):
     wavelength_nm: float
     clear_aperture_mm: float = 4.5
     output_pol: str = "P"
+    transmission: float = None
     choices = {"output_pol": ("P", "S")}
 
 
@@ -283,15 +414,27 @@ class AOM(Two):
     order: int = +1
     active_aperture_mm: float = 1.5
     zero_order_blocked: bool = True
+    transmission: float = None
+    thickness_mm: float = 0.0
+    refractive_index: float = None
+    efficiency: float = None
+    acoustic_velocity_m_s: float = None
 
     def _validate(self):
+        number(self.rf_mhz, "rf_mhz", positive=True)
         if type(self.order) is not int:
             raise GraphError("AOM order must be an integer")
+        if self.order == 0 and self.efficiency is not None:
+            raise GraphError("order=0 has no separate diffracted-order efficiency")
 
 
 @dataclass(frozen=True)
 class PBS(Four):
     aperture_inch: float = 1.0
+    transmission: float = None
+    thickness_mm: float = 0.0
+    refractive_index: float = None
+    extinction_db: float = None
 
 
 @dataclass(frozen=True)
@@ -347,11 +490,30 @@ class SpatialFold(Spatial):
 
 SOURCES = (LaserSource, FiberSource)
 TERMINALS = (FiberCoupler, Photodiode, Camera, TargetPlane, BeamDump)
-COMPONENTS = {cls.__name__: cls for cls in (
-    *SOURCES, *TERMINALS, RetroMirror, Lens, HalfWaveplate, QuarterWaveplate, DualWaveplate,
-    Aperture, Window, CustomTwoPort, Isolator, AOM, PBS, NPBS, SamplerPlate, Dichroic,
-    HeightShift, VerticalFold, SpatialFold,
-)}
+COMPONENTS = {
+    cls.__name__: cls
+    for cls in (
+        *SOURCES,
+        *TERMINALS,
+        RetroMirror,
+        Lens,
+        HalfWaveplate,
+        QuarterWaveplate,
+        DualWaveplate,
+        Aperture,
+        Window,
+        CustomTwoPort,
+        Isolator,
+        AOM,
+        PBS,
+        NPBS,
+        SamplerPlate,
+        Dichroic,
+        HeightShift,
+        VerticalFold,
+        SpatialFold,
+    )
+}
 
 
 @dataclass(frozen=True)
@@ -402,12 +564,24 @@ class OpticalGraph:
                 return node, pin
         raise GraphError(f"unknown port {port!r}", "invalid_port_or_duplicate_link")
 
-    def link(self, port_u, port_v, *, exact_mm=None, tol_mm=0.5, min_mm=25.0, max_mm=500.0,
-             can_fold=False, note=""):
+    def link(
+        self,
+        port_u,
+        port_v,
+        *,
+        exact_mm=None,
+        tol_mm=0.5,
+        min_mm=25.0,
+        max_mm=500.0,
+        can_fold=False,
+        note="",
+    ):
         self._port(port_u)
         self._port(port_v)
         if port_u == port_v or port_u in self._by_port or port_v in self._by_port:
-            raise GraphError(f"duplicate link or occupied port: {port_u} / {port_v}", "invalid_port_or_duplicate_link")
+            raise GraphError(
+                f"duplicate link or occupied port: {port_u} / {port_v}", "invalid_port_or_duplicate_link"
+            )
         for key, value in (("min_mm", min_mm), ("max_mm", max_mm), ("tol_mm", tol_mm)):
             number(value, key, minimum=0)
         if exact_mm is not None:
@@ -433,20 +607,33 @@ class OpticalGraph:
 
     def to_dict(self, include_trace=False):
         from .simulator import trace_graph
+
         trace = trace_graph(self) if include_trace else None
         nodes = []
         for key, comp in self.nodes.items():
             params = asdict(comp)
             if isinstance(comp, SOURCES) and comp.height_mm is None:
                 params["height_mm"] = self.default_plane_height_mm
-            item = dict(id=key, type=type(comp).__name__, category=comp.category, ports=list(comp.ports), params=params)
+            item = dict(
+                id=key,
+                type=type(comp).__name__,
+                category=comp.category,
+                ports=list(comp.ports),
+                params=params,
+            )
             if trace is not None:
                 item["computed"] = trace["nodes"][key]
             nodes.append(item)
         links = [asdict(link) for link in self.links]
         spans = [asdict(span) for span in self.spans]
-        result = dict(format=FORMAT, name=self.name, default_plane_height_mm=self.default_plane_height_mm,
-                      nodes=nodes, links=links, spans=spans)
+        result = dict(
+            format=FORMAT,
+            name=self.name,
+            default_plane_height_mm=self.default_plane_height_mm,
+            nodes=nodes,
+            links=links,
+            spans=spans,
+        )
         if trace is not None:
             for link in links:
                 link.update(trace["links"][link["id"]])
@@ -468,13 +655,27 @@ class OpticalGraph:
             if {"x", "y", "xMm", "yMm", "rotationDeg", "holePitch"} & row.keys():
                 raise GraphError("mechanical placement does not belong to a layer-one node")
             kind = COMPONENTS.get(row["type"])
-            if kind is None or list(row.get("ports", kind.ports)) != list(kind.ports) or row.get("category", kind.category) != kind.category:
-                raise GraphError(f"unknown component or inconsistent ports/category: {row['type']}", "invalid_port_or_duplicate_link")
+            if (
+                kind is None
+                or list(row.get("ports", kind.ports)) != list(kind.ports)
+                or row.get("category", kind.category) != kind.category
+            ):
+                raise GraphError(
+                    f"unknown component or inconsistent ports/category: {row['type']}",
+                    "invalid_port_or_duplicate_link",
+                )
             graph.add(row["id"], kind(**row["params"]))
         used_ids = set()
         for row in data["links"]:
-            graph.link(row["u"], row["v"], **{k: row[k] for k in
-                       ("exact_mm", "tol_mm", "min_mm", "max_mm", "can_fold", "note") if k in row})
+            graph.link(
+                row["u"],
+                row["v"],
+                **{
+                    k: row[k]
+                    for k in ("exact_mm", "tol_mm", "min_mm", "max_mm", "can_fold", "note")
+                    if k in row
+                },
+            )
             link = graph.links[-1]
             key = row.get("id", link.id)
             if not isinstance(key, str) or not IDENTIFIER.fullmatch(key) or key in used_ids:
@@ -485,5 +686,9 @@ class OpticalGraph:
                 graph._link_ids.add(key)
                 graph.links[-1] = graph._by_port[link.u] = graph._by_port[link.v] = replace(link, id=key)
         for span in data.get("spans", []):
-            graph.span(span["start"], span["end"], **{k: span[k] for k in ("exact_mm", "tol_mm", "note") if k in span})
+            graph.span(
+                span["start"],
+                span["end"],
+                **{k: span[k] for k in ("exact_mm", "tol_mm", "note") if k in span},
+            )
         return graph

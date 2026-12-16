@@ -1,21 +1,22 @@
 {
   "format": "hksop-harness-compatibility-v1",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "repository": "https://github.com/ustcredapple-dotcom/HKSOP-Harness",
   "core": {
     "repository": "https://github.com/ustcredapple-dotcom/HKSOP",
     "branch": "main",
-    "inspectedCommit": "4825d00ef35561ae4607800534ac3cca32c25869",
+    "inspectedCommit": "2032e950c890242cb57f33f1eb76c4c2d9e11079",
     "inspectedCatalogMetadata": "2026-11-12.standard-restored-no-r8",
-    "validatedCatalog": "hksop-20261215T071753Z-b42787b8",
-    "validatedCatalogSha256": "fc7af203009ae958f5a16e5589797b24358901d474066c7915c809bfa7cfc463",
+    "validatedCatalog": "2026-11-12.standard-restored-no-r8",
+    "validatedCatalogSha256": "0438a7179f889fd1beed6ecfdf970edf5ce03106f6e7827b1aa2d1f8d163dd36",
     "requiredFiles": [
       "hksop.py",
       "library/catalog.json",
       "library/catalog-ai-slim.json",
       "library/curation.json",
       "engine/design/design.cjs"
-    ]
+    ],
+    "build": "python3 hksop.py catalog build --design-only"
   },
   "python": ">=3.11",
   "cad": [
@@ -84,5 +85,9 @@
       "ada24f999e910842e292688963ab073c9a75a4b0c88122a7a89edb3d15586e49",
       "edc08c95cae809ddfb4811b8ad318f6646ea30e394d755064e4d708fa2e04884"
     ]
+  },
+  "standalone": {
+    "entry": "python3 harness.py studio",
+    "requiresCore": false
   }
 }

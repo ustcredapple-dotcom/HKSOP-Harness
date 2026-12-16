@@ -2,7 +2,7 @@
 from itertools import product
 from .folding_planner import State,face,linebox,manhattan,mirror,motor_orientations,pose,support,union
 from .footprints import fit_comb_controls
-from .lowering import MOTORIZED_WAVEPLATE, offset
+from .lowering import public_manual, MOTORIZED_WAVEPLATE, offset
 
 def topology(model):
     nodes=model["nodes"]
@@ -44,23 +44,29 @@ def candidates(model,pattern,w,h,pitch):
     if not pattern:return
     source,main,teeth=pattern
     nodes=model["nodes"];n=len(teeth)
-    motorized=any(node["kit"]==MOTORIZED_WAVEPLATE for node in nodes.values())
+    selected=model.get("selection")
+    margin=selected["layoutTargets"]["coverMarginMm"] if selected else 0
+    w-=2*margin
+    h-=2*margin
+    fit_controls=bool(selected) or public_manual() or any(node["kit"]==MOTORIZED_WAVEPLATE for node in nodes.values())
     def grid(x):return round(x/pitch)*pitch
     def make(k,x,y,d,bybase=False):
         q=pose(nodes[k],(x,y),d,1)
         return q.moved((x-q.base[0],y-q.base[1])) if bybase else q
     # The rigid termination is 95 mm from its locating hole. Control corridors
     # may be reached from outside the board. Bodies, feet and holes are checked below.
+    lefts=(50,62.5,37.5,25) if selected else (37.5,25,50,62.5)
+    tops=(62.5,75,50,37.5,25) if selected else (37.5,50,62.5,25,75)
     for left,period,offset_x,outer,top,bottom in product(
-        (37.5,25,50,62.5),(112.5,125,100,137.5,150),(37.5,50,-50,62.5,-62.5,75,-75,-37.5),
-        (87.5,100,112.5),(37.5,50,62.5,25,75),(87.5,100,112.5)):
+        lefts,(112.5,125,100,137.5,150),(37.5,50,-50,62.5,-62.5,75,-75,-37.5),
+        (87.5,100,112.5),tops,(87.5,100,112.5)):
         if any(abs(k-grid(k))>.01 for k in (left,period,offset_x,outer,top,bottom)):continue
         xs=[left+(n-i-1)*period for i in range(n)];yt=h-top
         if any(x+offset_x<25 or x+offset_x>w-25 for x in xs) or xs[0]>w-outer-65:continue
         if yt-bottom<100:continue
         for mirror_height in (50,62.5,75,37.5):
             ym=bottom+mirror_height
-            for drop in (50,62.5,37.5,75,87.5,100):
+            for drop in ((150,175,125,137.5,162.5,200) if selected else (50,62.5,37.5,75,87.5,100)):
                 yw=yt-drop
                 if yw-ym<35:continue
                 poses={source:make(source,w-outer,yt,2,True)}
@@ -91,6 +97,8 @@ def candidates(model,pattern,w,h,pitch):
                     edges[tail["id"]]=[plate,aa,bb,fc]
                 if any(q.kind in ("FiberSource","FiberCoupler") and
                        (q.box[0]<0 or q.box[1]<0 or q.box[2]>w or q.box[3]>h) for q in poses.values()):continue
+                if selected and any(q.box[0]<0 or q.box[1]<0 or q.box[2]>w or q.box[3]>h for q in poses.values()):
+                    continue
                 paths={};lines=[]
                 for e in model["edges"]:
                     ids=edges[e["id"]]
@@ -104,6 +112,9 @@ def candidates(model,pattern,w,h,pitch):
                     lines.extend((ka,kb,linebox(a,b,radius)) for ka,kb,a,b in zip(ids,ids[1:],pts,pts[1:]))
                 else:
                     state=State(poses,paths,lines,union([support(q) for q in poses.values()]),2*n+1)
+                    if selected:
+                        from .folding_planner import transform_state
+                        state=transform_state(state,0,(margin,margin))
                     for oriented in motor_orientations(model,state):
-                        fitted=fit_comb_controls(oriented) if motorized else oriented
+                        fitted=fit_comb_controls(oriented) if fit_controls else oriented
                         if fitted is not None:yield fitted

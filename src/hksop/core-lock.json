@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/ustcredapple-dotcom/HKSOP",
+  "commit": "2032e950c890242cb57f33f1eb76c4c2d9e11079",
+  "catalogSha256": "0438a7179f889fd1beed6ecfdf970edf5ce03106f6e7827b1aa2d1f8d163dd36",
+  "paths": [
+    "engine/compiler",
+    "engine/design",
+    "engine/layout/javascript",
+    "engine/optics/javascript",
+    "engine/rendering/javascript/editor",
+    "engine/apps/frontend",
+    "library/boards",
+    "library/components",
+    "library/custom",
+    "library/history",
+    "library/modules",
+    "library/snapshots",
+    "library/standard"
+  ]
+}

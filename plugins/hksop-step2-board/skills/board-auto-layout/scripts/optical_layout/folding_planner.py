@@ -5,7 +5,7 @@ from itertools import product
 import math
 import random
 
-from .lowering import MOTORIZED_WAVEPLATE, FOUR, SOURCES, V, advance, bounds, catalog, face, offset, port_side, rectangle, rot, shift_ports, xy
+from .lowering import mirror_kit, MOTORIZED_WAVEPLATE, FOUR, SOURCES, V, advance, bounds, catalog, face, offset, port_side, rectangle, rot, shift_ports, xy
 
 EPS=1e-5
 
@@ -145,7 +145,7 @@ def variants(n,p,head,hand,m):
 
 def mirror(key,point,d1,d2,steer):
     turn=(d2-d1)%4
-    n=dict(id=key,type="Steer" if steer else "Fold",params={},kit="uma1-r8-mt-"+("am1s5" if steer else "flf1s")+"-45")
+    n=dict(id=key,type="Steer" if steer else "Fold",params={},kit=mirror_kit(steer))
     return pose(n,point,d1,1 if turn==1 else -1)
 
 

@@ -1,5 +1,5 @@
 """Register matched supplier assemblies, optic subsolids and four-bolt feet to a native project."""
-import argparse,copy,hashlib,json,math,os,shutil,subprocess
+import argparse,hashlib,json,math,os,shutil,subprocess
 from pathlib import Path
 from hksop_runtime import library_root,resolve_node
 
@@ -11,6 +11,56 @@ def asset_root(root):
     if not (base / "head-registration.json").is_file() or not (base / "kit-datums.json").is_file():
         raise ValueError("请设置 HKSOP_FOCUS_ASSETS，指向已获授权的调焦头几何与登记目录。")
     return base.resolve()
+def select_head(records, key, rays):
+    """A registration covers a measured interval, not every wavelength of a catalog lens."""
+    choices = []
+    for entry in records.get("bands", [records]):
+        lo, hi = entry.get("wavelengthRangeNm", [531.99, 532.01])
+        if not (0 < lo <= hi and math.isfinite(hi)):
+            raise ValueError("非法调焦波段 " + key)
+        if lo < 531.99 or hi > 532.01:
+            if not all(isinstance(entry.get(k), str) and entry[k].strip()
+                       for k in ("lensModel", "calibrationEvidence")):
+                raise ValueError("非 532 nm 调焦头需透镜型号、实模及定焦依据 " + key)
+        if rays and all(lo <= r["wavelengthNm"] <= hi for r in rays):
+            choices.append(entry)
+    if len(choices) != 1:
+        raise ValueError(key + " 需唯一适用当前波段的透镜与裸纤法兰实模登记")
+    selected = choices[0]
+    for field in ("bflMm", "lensFrontYmm"):
+        v = selected["focus"][field]
+        if not math.isfinite(v) or v <= 0:
+            raise ValueError("非法调焦基准 " + key)
+    return selected
+
+
+def focus_extension(node, reg, ray, index):
+    # MFT uses a fixed 9.55 mm reference plane. Preserve both astigmatic axes.
+    k = node["id"]
+    emit = ray["source"] == k and ray.get("hit") != k
+    a = math.radians(node["rotationDeg"])
+    unit = (-math.sin(a), math.cos(a), 0)
+    p0 = list(ray["a"] if emit else ray["b"])
+    length = reg["focus"]["lensFrontYmm"] - 9.55
+    if not math.isfinite(length) or length <= 0:
+        raise ValueError("调焦头光程无效 " + k)
+    p1 = [v+length*u for v, u in zip(p0, unit)]
+    start, end = (p1, p0) if emit else (p0, p1)
+    advance = -length if emit else ray["rangeMm"]
+    def propagate(q):
+        return [q[0]+advance, q[1]]
+    return dict(id="lens-" + k + (f"-{index}" if index else ""), a=start, b=end,
+                q=propagate(ray["q"]), qSagittal=propagate(ray.get("qSagittal", ray["q"])),
+                wavelengthNm=ray["wavelengthNm"], index=ray.get("index", 1), m2=ray.get("m2", 1),
+                source=k, hit=k, interactionIds=[k], rangeMm=length)
+
+
+def focus_rays(key, segments):
+    # Native sourceId persists across split paths. Limit the extension to adjacent segments.
+    return [r for r in segments if key in r.get("interactionIds", [r.get("hit"), r.get("source")])
+            and key in (r.get("hit"), r.get("source"))]
+
+
 def prepare(project,root,out,segments,ledger=None,copy_assets=False):
     data=read(project);base=asset_root(root);out.mkdir(parents=True,exist_ok=True)
     if copy_assets:
@@ -20,22 +70,19 @@ def prepare(project,root,out,segments,ledger=None,copy_assets=False):
                 if not dest.exists() or sha(dest)!=sha(f):shutil.copy2(f,dest)
         base=out
     def name(f):return os.path.relpath(f,out) if copy_assets else str(f)
-    reg=read(base/'head-registration.json');rules=read(base/'kit-datums.json')
+    records=read(base/'head-registration.json');rules=read(base/'kit-datums.json')
     insts={};spatial=[];heads={};supp=[]
     for n in data["layout"]["instances"]:
         k=n['id'];kit=n.get('kitId')
         if kit in rules:
             entry=dict(rules[kit]);entry['step']=str(root/'library/assets'/entry['step']);insts[k]=entry
         if kit!='fiber-coupling-mft-rear-r3':continue
-        rays=[r for r in segments if k in (r.get('hit'),r.get('source'))]
-        if not rays or any(abs(r['wavelengthNm']-532)>.01 for r in rays):raise ValueError(k+' 需为此波长登记独立透镜与裸纤法兰实模')
-        entry=dict(reg);entry["step"]=name(base/reg["step"]);insts[k]=entry;heads[k]=reg['focus']
-        r=rays[0];emit=n["optics"].get("source",{}).get("enabled",False)
-        a=math.radians(n['rotationDeg']);unit=(-math.sin(a),math.cos(a),0)
-        p0=list(r['a'] if emit else r['b']);length=reg['focus']['lensFrontYmm']-9.55
-        p1=[v+length*u for v,u in zip(p0,unit)];u,v=(p1,p0) if emit else (p0,p1)
-        par=r['q'];q=[par[0]-length if emit else par[0]+r['rangeMm'],par[1]]
-        spatial.append(dict(id='lens-'+k,a=u,b=v,q=q,qSagittal=q,wavelengthNm=532,index=1,m2=1,source=k,hit=k,interactionIds=[k],rangeMm=length))
+        rays = focus_rays(k, segments)
+        reg = select_head(records, k, rays)
+        entry = dict(reg, step=name(base / reg["step"]))
+        insts[k] = entry
+        heads[k] = reg["focus"]
+        spatial.extend(focus_extension(n, reg, r, i) for i, r in enumerate(rays))
     screw=base/'M6x12-ISO4762.step'
     if ledger:
         holes=read(ledger)

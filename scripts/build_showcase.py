@@ -21,7 +21,7 @@ ASSEMBLY=Path('examples/pm-fiber-1x3-532/assembly-preview.png')
 def data(path,mime):
     return 'data:'+mime+';base64,'+base64.b64encode((ROOT/path).read_bytes()).decode()
 
-def optimize_png(raw):
+def optimize_png(raw, level=9):
     """Losslessly recompress scanlines; preserve every non-image PNG chunk."""
     if raw[:8]!=b'\x89PNG\r\n\x1a\n':raise ValueError('Invalid PNG header')
     chunks=[];offset=8
@@ -32,7 +32,7 @@ def optimize_png(raw):
         if zlib.crc32(kind+payload)!=crc:raise ValueError('Invalid PNG CRC')
         chunks.append((kind,payload));offset+=size+12
     scanlines=zlib.decompress(b''.join(p for k,p in chunks if k==b'IDAT'))
-    compressed=zlib.compress(scanlines,9)
+    compressed=zlib.compress(scanlines,level)
     if zlib.decompress(compressed)!=scanlines:raise ValueError('PNG image data changed')
     output=[raw[:8]];written=False
     for kind,payload in chunks:
@@ -75,13 +75,13 @@ def covers(cjk_font, cjk_index, schematic_font):
         svg_path=str(ROOT/SCHEMATIC),width=1640,
         font_files=[str(schematic_font)],font_family=schematic_face,
         sans_serif_family=schematic_face)))
-    inputs=[LOGO,SCHEMATIC,SCHEMATIC_COVER,ASSEMBLY,Path('docs/showcase.i18n.json'),Path('packaging/release.json')]+[Path(f'docs/assets/manrope-{w}.woff') for w in (400,800)]
+    inputs=[LOGO,SCHEMATIC,SCHEMATIC_COVER,ASSEMBLY,Path('docs/showcase.i18n.json'),Path('examples/quickstart/399.json'),Path('packaging/release.json')]+[Path(f'docs/assets/manrope-{w}.woff') for w in (400,800)]
     version=json.loads((ROOT/'packaging/release.json').read_bytes())['version']
     rows={}
     for lang in ('zh','en'):
         bits=['<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="cover-title cover-desc">',
-        '<title id="cover-title">HKSOP Harness — '+('从光路图到制造交付' if lang=='zh' else 'Optical Graph to Manufacturing')+'</title>',
-        '<desc id="cover-desc">Four isolated plugins. PM-532 1×3 R2 digital engineering example; 2.727 mm minimum clearance lower bound. Physical power and PER remain to be measured.</desc>',
+        '<title id="cover-title">HKSOP Harness — '+('离线光路设计' if lang=='zh' else 'Offline optical design')+'</title>',
+        '<desc id="cover-desc">Run python3 harness.py studio for a 399 nm five-output reference design. Separate PM-532 1×3 R2 CAD example with 2.727 mm clearance lower bound. Physical power and PER remain to be measured.</desc>',
         '<defs><pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".85" fill="#152C36" opacity=".07"/></pattern><clipPath id="canvas"><rect x="1" y="1" width="1278" height="638" rx="24"/></clipPath><clipPath id="assembly"><rect x="671" y="76" width="555" height="391" rx="7"/></clipPath></defs>',
         '<rect x="1" y="1" width="1278" height="638" rx="24" fill="#FCFBF7" stroke="#CBD5E1"/>',
         '<rect width="1280" height="640" fill="url(#grid)" clip-path="url(#canvas)"/>',
@@ -102,20 +102,23 @@ def covers(cjk_font, cjk_index, schematic_font):
             return x-start
         text('HARNESS  /  v'+version,57,143,12,800,'#47636D',1)
         if lang=='zh':
-            for n,line in enumerate(['写一张光路图，','交付整套可加工','光机总装。']):text(line,54,230+n*54,45,800)
-            text('从偏振光路追迹、面包板排板与定制 CAD，',57,398,15,400,'#47636D')
-            text('到三维净空复核与加工、采购交付。',57,423,15,400,'#47636D')
-            labels=['01 光路','02 排板','定制支线','03 三维交付']
+            for n,line in enumerate(['从功率和频移目标','设计五路光路']):text(line,54,232+n*58,46,800)
+            text('在本机复现 399 nm 示例，查看三路双程和两路单程 AOM。',57,341,16,400,'#47636D')
+            text('一个仓库即可离线追迹、排板和复算。',57,368,16,400,'#47636D')
+            labels=['01 光路追迹','02 参考排板','定制支线','03 实模核验']
         else:
-            for n,line in enumerate(['Write One','Optical Graph.','Ship a Machined','3D Assembly.']):text(line,54,216+n*48,42,800)
-            text('Polarization-aware design. Verified CAD.',57,405,15,400,'#47636D')
-            text('Manufacturing and procurement handoffs.',57,430,15,400,'#47636D')
-            labels=['01 Optics','02 Layout','Custom CAD','03 Release']
+            for n,line in enumerate(['Design five beam paths','from power and','frequency targets.']):text(line,54,208+n*47,41,800)
+            text('Try three double-pass and two single-pass AOM branches at 399 nm.',57,347,15,400,'#47636D')
+            text('Trace, lay out and replay the design offline from one repository.',57,372,15,400,'#47636D')
+            labels=['01 Optics','02 Layout','Custom CAD','03 3D checks']
+        rect(56,398,357,45,'#152C36',None,5)
+        text('>',71,426,19,800,'#66DB92')
+        text('python3 harness.py studio',95,426,18,800,'#FCFBF7',.6)
         bits.append('<path d="M80 494H595" stroke="#168148" stroke-width="1.5"/>')
         for i,(x,w,label) in enumerate(zip([56,188,320,452],[118,118,118,148],labels)):
             rect(x,478,w,32,'#ECE4F6' if i==2 else '#F5F8F7','#c8d9d0')
             text(label,x+11,499,11,800,'#6D4C9E' if i==2 else '#152C36')
-        text('按需定制，完成后返回排板复验。' if lang=='zh' else 'Custom branch returns to layout verification.',57,535,10,400,'#47636D')
+        text('参考设计仅供审阅。加工前须核定选型、实模和验收记录。' if lang=='zh' else 'For design review only. Manufacturing requires verified parts, CAD and checks.',57,540,12,400,'#47636D')
         text('v'+version+'    /    Python 3.11+    /    All Rights Reserved',57,586,11,400,'#47636D')
         rect(671,76,555,391,'#F5F8F7','#bbcfc7',7)
         bits.append(f'<image x="675" y="83" width="547" height="368" preserveAspectRatio="xMidYMid meet" clip-path="url(#assembly)" xlink:href="{data(ASSEMBLY,"image/png")}"/>')
@@ -133,9 +136,9 @@ def covers(cjk_font, cjk_index, schematic_font):
     png_rows={}
     for lang in ('zh','en'):
         dest=ROOT/f'docs/assets/cover-{lang}.png'
-        dest.write_bytes(optimize_png(resvg_py.svg_to_bytes(svg_path=str(dest.with_suffix('.svg')),width=2560,height=1280)))
+        dest.write_bytes(optimize_png(resvg_py.svg_to_bytes(svg_path=str(dest.with_suffix('.svg')),width=2560,height=1280),level=7 if lang=="zh" else 9))
         png_rows[dest.name]=hashlib.sha256(dest.read_bytes()).hexdigest()
-    manifest={'format':'hksop-showcase-assets-v1','version':version,'canvas':[1280,640],'pngCanvas':[2560,1280],'originalLogoUnmodified':True,'cjkOutlines':cjk['name'].getDebugName(1)+' '+cjk['name'].getDebugName(2)+'; document glyph outlines only, no font file distributed.','inputs':{str(p):hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in inputs},'svg':rows,'png':png_rows,'renderer':'resvg-py 0.5.0; 2560x1280; lossless zlib-9 PNG optimization; schematic rasterized separately with '+schematic_face,'schematicDerivative':{'source':str(SCHEMATIC),'output':str(SCHEMATIC_COVER),'width':1640,'fontFamily':schematic_face,'fontSha256':hashlib.sha256(Path(schematic_font).read_bytes()).hexdigest()}}
+    manifest={'format':'hksop-showcase-assets-v1','version':version,'canvas':[1280,640],'pngCanvas':[2560,1280],'originalLogoUnmodified':True,'cjkOutlines':cjk['name'].getDebugName(1)+' '+cjk['name'].getDebugName(2)+'; document glyph outlines only, no font file distributed.','inputs':{str(p):hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in inputs},'svg':rows,'png':png_rows,'renderer':'resvg-py 0.5.0; 2560x1280; lossless zlib PNG optimization; schematic rasterized separately with '+schematic_face,'schematicDerivative':{'source':str(SCHEMATIC),'output':str(SCHEMATIC_COVER),'width':1640,'fontFamily':schematic_face,'fontSha256':hashlib.sha256(Path(schematic_font).read_bytes()).hexdigest()}}
     (ROOT/'docs/assets/cover-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 
 

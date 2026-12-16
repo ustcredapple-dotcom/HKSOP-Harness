@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-Hans"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HKSOP Studio</title>
+<style nonce="@@NONCE@@">
+:root{--ink:#112f40;--muted:#506b7c;--teal:#007569;--line:#d5e0e3;--tint:#eef5f5}
+*{box-sizing:border-box}
+body{margin:0;background:#edf2f4;color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
+[hidden]{display:none!important}
+a,button,input,select,textarea{font:inherit;color:inherit}
+a,button{border:1px solid #cbd8de;background:#fff;border-radius:7px;padding:7px 11px;font-weight:500;cursor:pointer;text-decoration:none}
+a:hover,button:hover{border-color:var(--teal);color:var(--teal)}
+button:disabled{opacity:.6;cursor:wait}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #46b8ac;outline-offset:1px}
+input,select,textarea{display:block;border:1px solid #c6d5dc;border-radius:6px;background:white;width:100%;min-width:0;padding:7px 8px;font-variant-numeric:tabular-nums}
+input:disabled{background:#edf2f3;color:#637986}
+label{color:var(--muted);font-size:12px;min-width:0;display:block}
+label input,label select,label textarea{margin-top:4px;color:var(--ink);font-size:14px}
+textarea{resize:vertical;font:13px/1.45 ui-monospace,Consolas,monospace;min-height:78px}
+h1,h2,p{margin:0}h1{font-size:18px;letter-spacing:.5px;white-space:nowrap}h1 b{letter-spacing:2px}h1 span{font-weight:400;color:#a0d7cf}
+h2,summary{font-weight:650;font-size:15px}
+p,small{color:var(--muted);font-size:12px}p{line-height:1.55}p+p{margin-top:4px}
+header,.line,.actions,.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.line,.toolbar{justify-content:space-between}
+header{background:#122f41;color:white;padding:11px 19px}
+header button{border-color:#567385;background:transparent;font-size:13px}
+header button:hover{color:#8ce4d4;border-color:#8ce4d4}
+.local{font-size:12px;color:#b4d2dc;margin-left:7px}.local:before{display:inline-block;width:7px;height:7px;border-radius:50%;content:"";background:#67d7b2;margin-right:6px}
+main{display:grid;grid-template-columns:clamp(373px,31vw,456px) minmax(0,1fr);gap:13px;padding:13px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.fields{overflow:auto;min-height:0;scrollbar-width:thin}
+section,details{padding:14px 16px;border-bottom:1px solid #e2e9ec}
+summary{cursor:pointer}summary:hover{color:var(--teal)}
+.title{display:flex;align-items:center;gap:8px}.title span:first-child{font:bold 11px/22px ui-monospace,monospace;border-radius:5px;background:#e0f3ee;color:var(--teal);padding:0 6px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0 0}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.full{grid-column:1/-1}
+.br{display:grid;align-items:center;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.77fr) minmax(0,1fr) 26px;gap:5px;margin-top:6px}
+.br input,.br select{padding:6px 4px;font-size:13px}
+.br button{padding:2px 0;border:none;color:#6b8490;font-size:20px}
+.br button:hover{background:#fcece8;color:#b6422e}
+.br button:disabled{visibility:hidden}
+#add{color:var(--teal);font-size:12px;padding:5px 8px;border-color:#a4cfc8}
+.help{margin-top:9px}.branch-head{font-size:11px;color:var(--muted);margin-top:12px}
+.submit{padding:12px 16px;border-top:1px solid var(--line);margin-top:auto;background:white}
+.primary{background:var(--teal);color:white;border-color:var(--teal)}
+.primary:hover{background:#005f57;color:white}
+#generate{display:flex;justify-content:space-between;padding:11px 15px;width:100%;font-weight:600}
+#generate span:last-child{opacity:.8;font-size:13px}
+#hint{margin:7px 0 0;text-align:center}
+.toolbar{padding:11px 14px;border-bottom:1px solid var(--line);font-size:13px}
+#status{font-weight:600;color:var(--teal)}
+#status.stale{color:#975d0a}
+#selection{overflow-wrap:anywhere;margin-top:4px}
+#failure{color:#913b29;background:#fff1eb;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;border-bottom:1px solid #f0cfbe}
+#preview{width:100%;height:100%;display:block;border:0;flex:1}
+#empty{margin:auto;padding:30px;color:#57707c;text-align:center}
+#download,#open{white-space:nowrap}
+@media(min-width:980px){body{display:flex;flex-direction:column;height:100dvh}main{flex:1;min-height:0}}
+@media(max-width:979px){main{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}.fields{overflow:visible}
+#viewer{height:90dvh;min-height:610px}.submit{position:sticky;bottom:0;box-shadow:0 -8px 12px #233a4a08}
+header{padding:12px}.panel{overflow:clip}header button{font-size:12px;padding:7px 9px}
+section,details{padding:13px}.toolbar{padding:10px}.br{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.78fr) minmax(0,1fr) 22px}}
+</style></head>
+<body>
+<header><div class="actions"><h1><b>HKSOP</b> <span>Studio</span></h1><span class="local" data-en="Local only">仅本机运行</span></div>
+<div class="actions">
+<button id="example" data-en="399 nm example">399 nm 示例</button>
+<button id="import" data-en="Import JSON">导入 JSON</button>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<button id="export" data-en="Export JSON">导出 JSON</button>
+<button id="lang">English</button>
+</div></header>
+<main>
+<form class="panel" id="editor" autocomplete="off">
+<div class="fields">
+<section>
+<h2 class="title"><span>01</span><span data-en="Laser source">激光光源</span></h2>
+<div class="grid">
+<label><span data-en="Wavelength / nm">波长 / nm</span><input id="wavelength_nm" type="number" step="any" min="0" required></label>
+<label><span data-en="Power / mW">功率 / mW</span><input id="power_mw" type="number" step="any" min="0" required></label>
+<label><span data-en="Diameter / mm">光束直径 / mm</span><input id="diameter_mm" type="number" step="any" min="0" required></label>
+<label>M²<input id="m2" type="number" step="any" min="1" required></label>
+<label><span data-en="Axis / mm">光高 / mm</span><input id="height_mm" type="number" step="any" min="0" required></label>
+<label><span data-en="AOM η / pass">单程衍射效率</span><input id="efficiency" type="number" step="any" min="0" max="1" required></label>
+</div></section>
+<section>
+<div class="line"><h2 class="title"><span>02</span><span data-en="Output branches">输出支路</span></h2><button id="add" type="button" data-en="+ Add branch">＋ 添加支路</button></div>
+<p class="help" data-en="Use the final signed shift. AUTO selects single or double pass within the RF range. Zero shift uses a direct branch.">填写最终频移，保留正负号。自动模式按射频范围选择单程或双程，零频移走直通。</p>
+<div class="br branch-head"><span data-en="Mode">方式</span><span data-en="Δ MHz">频移 MHz</span><span data-en="Weight">权重</span><span data-en="Min mW">最低 mW</span></div>
+<div id="arms"></div>
+<p class="help" data-en="Weights set relative powers after diffraction. Minimum power is incident at the coupler, before fiber loss.">权重按衍射后的相对功率分配。最低功率指耦合头入射功率，未扣出纤损耗。</p>
+</section>
+<details id="board"><summary data-en="Board and mounting grid">面包板与安装孔阵</summary>
+<div class="grid two">
+<label><span data-en="Board size">板型</span><select id="size"><option value="auto" data-en="Automatic">自动选板</option><option value="custom" data-en="Fixed dimensions">指定尺寸</option></select></label>
+<label><span data-en="Hole pitch / mm">孔距 / mm</span><select id="pitch_mm"><option>25</option><option>12.5</option></select></label>
+<label id="widthLabel"><span data-en="Width / mm">板宽 / mm</span><input id="width" type="number" step="any" min="50" max="5000" required></label>
+<label id="heightLabel"><span data-en="Depth / mm">板深 / mm</span><input id="height" type="number" step="any" min="50" max="5000" required></label>
+<p class="full" data-en="Fixed dimensions must be multiples of the pitch. Automatic mode compares feasible layouts by area.">指定尺寸需为孔距的整数倍。自动选板按候选方案的板面面积择优。</p>
+</div></details>
+<details><summary data-en="RF, cat-eye lenses and allocation">射频、猫眼焦距与功率余量</summary>
+<div class="grid two">
+<label><span data-en="RF min / MHz">射频下限 / MHz</span><input id="rfLow" type="number" min="0" step="any" required></label>
+<label><span data-en="RF max / MHz">射频上限 / MHz</span><input id="rfHigh" type="number" min="0" step="any" required></label>
+<label><span data-en="AOM aperture / mm">AOM 孔径 / mm</span><input id="aperture_mm" type="number" min="0" step="any" required></label>
+<label><span data-en="Focal lengths / mm">候选焦距 / mm</span><input id="focal" type="text" required></label>
+<label><span data-en="Input dump fraction">入口弃光比例</span><input id="input_dump_fraction" type="number" min="0" max="1" step="any" required></label>
+<label><span data-en="Trunk reserve weight">主干余光权重</span><input id="trunk_weight" type="number" min="0" step="any" required></label>
+<p class="full" data-en="Separate up to eight focal lengths with commas. Efficiency and dump fractions use a 0 to 1 scale.">候选焦距用逗号分隔，最多 8 个。效率和弃光比例均用 0 到 1 的小数表示。</p>
+</div></details>
+<details><summary data-en="Advanced targets and hardware">附加验收要求与硬件</summary>
+<p class="help" data-en="Optional JSON keyed by the IDs in the preview. Example for a double-pass output">按预览中的元件 ID 填写可选 JSON。例如限制第一路双程输出功率。</p>
+<label class="help"><span data-en="Terminal targets">终端验收要求</span><textarea id="goals" spellcheck="false" placeholder='{"DP1_FC":{"max_power_mw":20}}'></textarea></label>
+<label class="help"><span data-en="Hardware overrides">硬件与包络</span><textarea id="hardware" spellcheck="false" placeholder='{"DP1_AOM":{"model":"AOM-UV","size_mm":[36,36,32]}}'></textarea></label>
+</details>
+</div>
+<div class="submit">
+<button id="generate" class="primary" type="submit"><span data-en="Generate design">生成设计</span><span>Ctrl ↵</span></button>
+<p id="hint" data-en="Digital review only. Refresh the design after edits.">仅供设计评审。修改参数后，请重新生成。</p>
+</div>
+</form>
+<div id="viewer" class="panel">
+<div class="toolbar"><div role="status"><span id="status"></span><p id="selection"></p></div>
+<div class="actions"><a id="open" target="_blank" rel="noopener noreferrer" hidden data-en="Open report ↗">打开报告 ↗</a>
+<a id="download" class="primary" hidden download="HKSOP-review.zip" data-en="Download review ZIP">下载审阅 ZIP</a></div></div>
+<div id="failure" role="alert" hidden></div>
+<div id="empty" data-en="Your interactive review will appear here.">此处显示交互式审阅报告。</div>
+<iframe title="HKSOP review" id="preview" sandbox="allow-scripts" hidden></iframe>
+</div></main>
+<script nonce="@@NONCE@@">
+'use strict';
+const token="@@TOKEN@@", sample=@@EXAMPLE@@;
+const $=id=>document.getElementById(id), editor=$('editor');
+const fields=['wavelength_nm','power_mw','diameter_mm','m2','height_mm','efficiency','pitch_mm','aperture_mm','input_dump_fraction','trunk_weight'];
+const modes=['AUTO','SP','DP','DIR'];
+let english=false, version=0, busy=false,state='ready';
+const t=(cn,en)=>english?en:cn;
+const strings={
+ ready:['准备生成','Ready'], stale:['参数已修改，请重新生成','Edited · Generate again'],
+ pending:['正在排板和追迹…','Routing and tracing…'], ok:['评审包已生成','Review ready'], error:['未能生成','Could not generate']
+};
+function status(next){
+ state=next;$('status').textContent=t(...strings[next]);$('status').className=['error','stale'].includes(next)?'stale':'';
+}
+function clearPreview(){
+ $('failure').hidden=$('open').hidden=$('download').hidden=$('preview').hidden=true;
+ $('preview').removeAttribute('src');$('empty').hidden=false;$('selection').textContent='';
+}
+function changed(){
+ version++;clearPreview();status('stale');
+}
+function error(message){
+ clearPreview();status('error');$('failure').hidden=false;$('failure').textContent=message;
+}
+function board(){
+ const auto=$('size').value==='auto';
+ for(const id of ['width','height']){$(id).disabled=auto;$(id+'Label').hidden=auto;}
+}
+function translate(){
+ document.documentElement.lang=t('zh-Hans','en');
+ document.querySelectorAll('[data-en]').forEach(node=>{
+   if(!node.dataset.zh)node.dataset.zh=node.textContent;
+   node.textContent=t(node.dataset.zh,node.dataset.en);
+ });
+ $('lang').textContent=t('English','中文');status(state);renumber();
+}
+function renumber(){
+ const rows=Array.from($('arms').children);
+ rows.forEach((row,index)=>{
+   const labels=[t('方式','Mode'),t('最终频移','Final shift'),t('功率权重','Power weight'),t('最低功率','Minimum power'),t('删除','Remove')];
+   Array.from(row.children).forEach((field,i)=>field.setAttribute('aria-label',labels[i]+' '+(index+1)));
+   row.querySelector('button').disabled=rows.length===1;
+   Array.from(row.firstChild.options).forEach((opt,i)=>opt.textContent=t(['自动','单程','双程','直通'][i],['Auto','Single','Double','Direct'][i]));
+ });
+ $('add').disabled=rows.length>=12;
+}
+function branch(item){
+ const row=document.createElement('div');row.className='br';
+ const mode=document.createElement('select');row.append(mode);
+ for(const key of modes)mode.add(new Option(key,key));
+ mode.value=item.mode??'AUTO';
+ function input(value,min){
+   const n=document.createElement('input');n.type='number';n.step='any';n.required=true;
+   if(min!=null)n.min=min;n.value=value; row.append(n);return n;
+ }
+ const shift=input(item.shift_mhz);input(item.weight??1,0);input(item.min_power_mw??0,0);
+ shift.disabled=mode.value==='DIR';
+ mode.onchange=()=>{
+   if(mode.value==='DIR')shift.value=0;
+   else if(['SP','DP'].includes(mode.value)&&shift.valueAsNumber===0)shift.value=mode.value==='DP'?160:80;
+   shift.disabled=mode.value==='DIR';
+ };
+ const remove=document.createElement('button');remove.type='button';remove.textContent='×';
+ remove.onclick=()=>{row.remove();renumber();changed();};
+ row.append(remove);$('arms').append(row);
+}
+function uniqueJSON(text){
+ const value=JSON.parse(text), stack=[];
+ // Walk the validated token stream before accepting any collapsed duplicate keys.
+ for(const token of text.matchAll(/"(?:[^"\\]|\\.)*"|[{}]/g)){
+   const word=token[0];
+   if(word==='{')stack.push(new Set());
+   else if(word==='}')stack.pop();
+   else if(/^\s*:/.test(text.slice(token.index+word.length))){
+     const key=JSON.parse(word), keys=stack[stack.length-1];
+     if(keys.has(key))throw Error(t('JSON 重复字段 ','Duplicate JSON field ')+key);
+     keys.add(key);
+   }
+ }
+ return value;
+}
+function load(raw){
+ const defaults={diameter_mm:1.2,m2:1,height_mm:62.5,pitch_mm:25,aperture_mm:4,efficiency:1,
+   input_dump_fraction:.1,trunk_weight:1,rf_range_mhz:[40,200],focal_lengths_mm:[100],board_mm:null,hardware:{},goals:{}};
+ const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const numbers=x=>Array.isArray(x)&&x.every(Number.isFinite);
+ const pair=x=>numbers(x)&&x.length===2;
+ const spec={...defaults,...raw};
+ if(!object(raw)||Object.keys(raw).some(k=>![...fields,...Object.keys(defaults),'branches'].includes(k))||
+    !fields.every(k=>Number.isFinite(spec[k]))||![12.5,25].includes(spec.pitch_mm)||
+    !object(spec.goals)||!object(spec.hardware)||!pair(spec.rf_range_mhz)||
+    !numbers(spec.focal_lengths_mm)||spec.focal_lengths_mm.length<1||spec.focal_lengths_mm.length>8||
+    (spec.board_mm!==null&&!pair(spec.board_mm))||!Array.isArray(spec.branches)||
+    !spec.branches.length||spec.branches.length>12||spec.branches.some(a=>
+      !object(a)||!Number.isFinite(a.shift_mhz)||('mode' in a&&!modes.includes(a.mode))||
+      (a.mode==='DIR'&&a.shift_mhz!==0)||Object.keys(a).some(k=>k!=='mode'&&
+      (!['shift_mhz','min_power_mw','weight'].includes(k)||!Number.isFinite(a[k]))))){
+   throw Error(t('请导入光源和支路需求 JSON，例如评审包中的 input.json。','Import a laser splitter brief such as input.json from the review ZIP.'));
+ }
+ for(const k of fields)$(k).value=spec[k];
+ $('size').value=spec.board_mm?'custom':'auto';
+ [$('width').value,$('height').value]=spec.board_mm||[1500,600];board();
+ [$('rfLow').value,$('rfHigh').value]=spec.rf_range_mhz;
+ $('focal').value=spec.focal_lengths_mm.join(', ');
+ for(const key of ['goals','hardware'])$(key).value=Object.keys(spec[key]).length?JSON.stringify(spec[key],null,2):'';
+ $('arms').replaceChildren();spec.branches.forEach(branch);renumber();changed();
+}
+function read(){
+ const spec={};
+ for(const k of fields)spec[k]=Number($(k).value);
+ spec.rf_range_mhz=[$('rfLow').valueAsNumber,$('rfHigh').valueAsNumber];
+ spec.focal_lengths_mm=$('focal').value.split(/[,，]/).map(x=>Number(x.trim()));
+ if(spec.focal_lengths_mm.length>8||!spec.focal_lengths_mm.every(x=>Number.isFinite(x)&&x>0))
+   throw Error(t('请用逗号分隔 1 至 8 个正焦距。','Enter 1–8 positive focal lengths separated by commas.'));
+ spec.board_mm=$('size').value==='auto'?null:[$('width').valueAsNumber,$('height').valueAsNumber];
+ for(const key of ['goals','hardware'])spec[key]=uniqueJSON($(key).value.trim()||'{}');
+ spec.branches=Array.from($('arms').children,row=>{
+   const [mode,shift,weight,min]=row.children;
+   return {mode:mode.value,shift_mhz:shift.valueAsNumber,weight:weight.valueAsNumber,min_power_mw:min.valueAsNumber};
+ });
+ return spec;
+}
+async function generate(scroll){
+ if(busy||!editor.reportValidity())return;
+ const submitted=version;
+ busy=true;$('generate').disabled=true;clearPreview();status('pending');
+ if(scroll&&window.innerWidth<980)$('viewer').scrollIntoView({behavior:'smooth'});
+ try{
+   const response=await fetch('/api/design',{method:'POST',headers:{'Content-Type':'application/json','X-HKSOP-Token':token},
+     body:JSON.stringify(read()),credentials:'omit'});
+   const result=await response.json();
+   if(submitted!==version)return;
+   if(!response.ok){
+     const title=result.trials?t('已比较 '+result.trials+' 个候选，未找到通过全部检查的方案。','No passing design among '+result.trials+' candidates.')+'\n':'';
+     throw Error(title+(result.error||String(response.status)));
+   }
+   $('selection').textContent=result.selected;
+   $('preview').src=$('open').href=result.preview;$('download').href=result.download;
+   $('open').hidden=$('download').hidden=$('preview').hidden=false;$('empty').hidden=true;
+   status('ok');
+ }catch(err){if(submitted===version)error(err.message);}
+ finally{busy=false;$('generate').disabled=false;}
+}
+editor.onsubmit=e=>{e.preventDefault();generate(true);};
+editor.addEventListener('invalid',e=>{const details=e.target.closest('details');if(details)details.open=true;},true);
+editor.oninput=changed;
+$('size').onchange=board;
+$('add').onclick=()=>{branch({mode:'AUTO',shift_mhz:0});renumber();changed();$('arms').lastChild.firstChild.focus();};
+$('lang').onclick=()=>{english=!english;translate();};
+$('example').onclick=()=>{load(sample);generate(false);};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+ const file=$('file').files[0];if(!file)return;
+ try{
+   if(file.size>65536)throw Error(t('需求文件上限为 64 KiB。','Brief exceeds 64 KiB.'));
+   load(uniqueJSON(await file.text()));generate(true);
+ }catch(err){error(err.message);}
+ finally{$('file').value='';}
+};
+$('export').onclick=()=>{
+ if(!editor.reportValidity())return;
+ try{
+   const url=URL.createObjectURL(new Blob([JSON.stringify(read(),null,2)+'\n'],{type:'application/json'}));
+   const link=document.createElement('a');link.href=url;link.download='HKSOP-input.json';document.body.append(link);
+   link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+ }catch(err){error(err.message);}
+};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();generate(true);}});
+load(sample);translate();generate(false);
+</script></body></html>

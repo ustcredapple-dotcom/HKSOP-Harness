@@ -1,5 +1,7 @@
 # 工具链结构 / Toolchain architecture
 
+2.0 独立入口为 [harness.py](../harness.py) 或安装后的 hksop 命令。Studio 与 CLI 共用 [src/hksop](../src/hksop) 的需求解析、求解、复算和交付逻辑。光图与详细排板器同时供独立入口和插件使用。公开 Core 的代码版本与目录摘要由 [core-lock.json](../src/hksop/core-lock.json) 固定，普通设计不加载外部目录。见[使用流程](design-workflow.md)。
+
 实验要求先进入 OpticalGraph。模拟器传播功率、琼斯偏振、频移和高斯光束，区分错误和待实测条件。带 ERROR 的追迹不能进入排板。主线保持光路原理、二维排板、三维与制造三个阶段；定制件是按缺件需求触发的支线，登记后回到排板复验。四个插件独立加载、独立安装，通过冻结文件交接，不共享跨插件进程或隐含上下文。
 
 The main line remains Optical Graph → Board Layout → 3D & Manufacture. Custom CAD is an on-demand branch that returns to layout verification after intake. Four independently installable plugins exchange frozen files; no plugin imports another plugin or depends on a shared host process.

@@ -112,6 +112,12 @@ def board_svg(graph,model,state,ledger,sketch=False,problems=()):
                      f'height="{layout["heightMm"]}" href="{href}"/>')
         for keep in row["operatorKeepout"]:
             controls.append(poly([xy(p) for p in keep["polygon"]],'fill="#f6a34b" fill-opacity=".12" stroke="#cd731b" stroke-width=".7" stroke-dasharray="2.1 1.4"'))
+    for i,slot in enumerate(ledger.get("shutterReservations",[]),1):
+        box=slot["boxMm"]
+        controls.append(poly(rectangle(*box),'fill="#07878e" fill-opacity=".12" stroke="#07878e" stroke-width=".6" stroke-dasharray="2 1"'))
+        controls.append(label((box[0]+2,box[3]-4),f"SH{i} / H{slot['zMm'][1]} / 4 M6",2.8))
+        for hole in slot["freeM6"]:
+            controls.append(circle(xy(hole),3.5,'fill="none" stroke="#07878e" stroke-width=".7"'))
     sections.append(group("kit-outlines-and-operator-clearance",a+controls));sections.append(screws)
     a=[]
     for e in model["edges"]:
