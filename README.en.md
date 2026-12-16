@@ -6,7 +6,7 @@
 
 <p>Optical Graph → Board Layout → 3D Verification & Manufacture<br><small>Custom CAD is an optional branch that returns to board verification</small></p>
 
-<p><a href="#start-with-the-532-nm-fiber-splitter">PM-532 digital design example</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html">AI21 assembly</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/LX7.html">LX7 translation stage</a> · <a href="#install-into-agent-clients">Three-client installation</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP Core</a> · <a href="compatibility.json">Compatibility v1.5.0</a> · <a href="LICENSE">All Rights Reserved</a></p>
+<p><a href="#start-with-the-532-nm-fiber-splitter">PM-532 digital design example</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html">AI21 assembly</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/L50.html">L50 pitch</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/LX7.html">LX7 translation stage</a> · <a href="#install-into-agent-clients">Three-client installation</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP Core</a> · <a href="compatibility.json">Compatibility v1.5.0</a> · <a href="LICENSE">All Rights Reserved</a></p>
 
 </div>
 
@@ -59,6 +59,14 @@ python3 scripts/optical_graph_to_board.py results/laser/trace.json --laser-aom-p
 Select **看贯穿** in the Chinese viewer to trace the central M4×30 screw through both Ø4.30 mm clearance holes into the post. The two M4×14 screws engage the eccentric threads in the upper plate and the post respectively. Drag the **分解** slider to reveal the indexing pin and centering boss.
 
 Select **读刻度** and move from +5° to +6°. The lower and upper hole numbers change from (+5, +5) to (−4, −5). Multiply the lower number by 11° and subtract the upper number times 10°. Positive rotation is counterclockwise from above. On the physical assembly, keep the post fixed, remove the top device and reposition the pin. R2-M1 covers ±10° in 1° steps. Physical accuracy remains unmeasured.
+
+## L50 horizontal-axis pitch adjustment
+
+[Explore the assembly](https://ustcredapple-dotcom.github.io/HKSOP-Harness/L50.html) · [Download the offline HTML](https://github.com/ustcredapple-dotcom/HKSOP-Harness/raw/refs/heads/main/docs/L50.html) · [201 CAD samples](examples/l50/l50-motion.csv) · [Custom part input](examples/l50/l50-wishes.json)
+
+Change the pitch from **+3.5°** to **−10°** and watch the mirror normal and the orange crosshair. The L50 bracket turns the AI21-C axis horizontal. The UMA1 and S5 rotate together, ideally keeping the front surface center on the post axis 62.5 mm above the board. Select **调角** to see the M3 temporary lock and M4 slot clamp, then **上刻度** or **下刻度** to read either scale. The scale has 1° divisions and the preset is continuous over ±10°. To reset the physical assembly, remove the S5 first, then the UMA1. The two plates can stay together.
+
+The viewer uses a simplified outline of the commercial mount. The table samples the full CAD assembly every 0.1°. Its last two columns model a 30 µm radial offset from the side screw. Center accuracy and drift under load still need bench testing.
 
 ## LX7 single-axis translation stage
 

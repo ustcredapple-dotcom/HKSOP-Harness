@@ -6,7 +6,7 @@
 
 <p>光路原理 → 二维排板 → 三维核验与制造<br><small>定制件按需介入，入库后返回排板复验</small></p>
 
-<p><a href="#从-532-nm-光纤一分三开始">532 nm 数字设计示例</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html">AI21 交互装配</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/LX7.html">LX7 位置微调</a> · <a href="#安装到客户端">三端插件安装</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP 本体</a> · <a href="compatibility.json">兼容清单 v1.5.0</a> · <a href="LICENSE">版权保留</a></p>
+<p><a href="#从-532-nm-光纤一分三开始">532 nm 数字设计示例</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html">AI21 交互装配</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/L50.html">L50 横装俯仰</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/LX7.html">LX7 位置微调</a> · <a href="#安装到客户端">三端插件安装</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP 本体</a> · <a href="compatibility.json">兼容清单 v1.5.0</a> · <a href="LICENSE">版权保留</a></p>
 
 </div>
 
@@ -59,6 +59,14 @@ python3 scripts/optical_graph_to_board.py results/laser/trace.json --laser-aom-p
 选择“看贯穿”，可见 UMA1 的中心 M4×30 穿过两片 Ø4.30 光孔，拧入万能柱中心。两颗 M4×14 分别锁在上片偏心螺孔和柱顶偏心螺孔。拖动“分解”可查看分度销和定心凸台。
 
 在“读刻度”里把 +5° 切到 +6°，观察配孔从上下片各 +5 号变为下片 −4 号、上片 −5 号。俯视逆时针为正，转角为下片孔号 × 11° 减上片孔号 × 10°。柱脚保持固定，实际换档需拆下上件并重插分度销。R2-M1 的调节范围为 ±10°，1° 为设计步距，实物精度待测。
+
+## L50 横装连续俯仰
+
+[打开三维装配](https://ustcredapple-dotcom.github.io/HKSOP-Harness/L50.html) · [下载离线 HTML](https://github.com/ustcredapple-dotcom/HKSOP-Harness/raw/refs/heads/main/docs/L50.html) · [201 点校核表](examples/l50/l50-motion.csv) · [定制件输入](examples/l50/l50-wishes.json)
+
+把俯仰角从 **+3.5°** 改到 **−10°**，观察镜面法线和橙色十字。L50 将 AI21-C 转轴水平放置，UMA1 和 S5 随活动片旋转。理想同轴时，前反射面中心保持在柱轴上方 62.5 mm。点击「调角」查看 M3 暂锁和弧槽 M4 锁紧，再点「上刻度」或「下刻度」读数。每格 1°，±10° 内可连续预设。实物重新调角需依次卸下 S5 和 UMA1，两片微调块可保持套合。
+
+网页以简化外形表示商用镜架。表中数据取自完整 CAD，采样间隔 0.1°，末两列假设侧顶使活动片单侧偏心 30 μm。定位精度和带载锁紧漂移尚待实测。
 
 ## LX7 一维位置微调块
 
