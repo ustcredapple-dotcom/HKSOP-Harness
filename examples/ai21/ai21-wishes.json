@@ -1,9 +1,9 @@
 {
   "wishes": [
     {
-      "wishId": "WISH-AI21-R2-M1",
-      "title": "AI21 双片微调块 · 双侧刻度 · 中心贯穿锁柱",
-      "trigger": "固定万能柱，机械分度 ±10° 步距 1°",
+      "wishId": "WISH-AI21-C-R0",
+      "title": "AI21-C 连续角度微调块",
+      "trigger": "固定柱，裸片连续旋调 ±10°，侧面紧定后用 M4 夹紧",
       "opticalDatum": {
         "worldCenterMm": {
           "x": 0,
@@ -44,23 +44,37 @@
         ],
         "upper": "UMA1-R10 S5, Ø4.30 at center through U & L for M4×30 to post, M4 thread (0,-8.5) in U, pins ±5",
         "support": "H12.5 B4 R3 / H25 B6 R2, clock 180",
-        "index": {
-          "countPerPlate": 11,
-          "lowerPitch": 11,
-          "upperPitch": 10,
-          "PCD": 26,
-          "indexPin": 1.5
+        "continuousYaw": {
+          "rangeDeg": [
+            -10,
+            10
+          ],
+          "divisionDeg": 1,
+          "lowerHeightMm": 4,
+          "upperHeightMm": 8.5,
+          "registerMm": [
+            11,
+            3.5
+          ],
+          "recessMm": [
+            11.04,
+            3.7
+          ],
+          "setScrew": "M3x0.5-6H, radial -35 deg in U, 2mm above joint",
+          "slotRadiusMm": 8.5
         }
       },
       "commercialHardware": [
         "M4×30",
         "M4×14",
+        "Ø2×6",
         "Ø2×8",
-        "Ø1.5×10"
+        "M3×8 flat point"
       ],
       "keepoutNeighbors": [
         "M6 bolt access before stacking",
-        "remove upper before indexing"
+        "arc slot M4 must be tightened before UMA1 assembly",
+        "reserve radial access for the M3 key"
       ],
       "riserThicknessMm": 12.5
     }

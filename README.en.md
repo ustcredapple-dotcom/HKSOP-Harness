@@ -6,7 +6,7 @@
 
 <p>Optical Graph → Board Layout → 3D Verification & Manufacture<br><small>Custom CAD is an optional branch that returns to board verification</small></p>
 
-<p><a href="#start-with-the-532-nm-fiber-splitter">PM-532 digital design example</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html">AI21 assembly</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/L50.html">L50 pitch</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/LX7.html">LX7 translation stage</a> · <a href="#install-into-agent-clients">Three-client installation</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP Core</a> · <a href="compatibility.json">Compatibility v1.5.0</a> · <a href="LICENSE">All Rights Reserved</a></p>
+<p><a href="#start-with-the-532-nm-fiber-splitter">PM-532 digital design example</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html">AI21-C continuous adjustment</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/L50.html">L50 pitch</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/LX7.html">LX7 translation stage</a> · <a href="#install-into-agent-clients">Three-client installation</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP Core</a> · <a href="compatibility.json">Compatibility v1.5.0</a> · <a href="LICENSE">All Rights Reserved</a></p>
 
 </div>
 
@@ -52,13 +52,13 @@ python3 scripts/optical_graph_to_board.py results/laser/trace.json --laser-aom-p
 
 [Optical design](plugins/hksop-step1-optics/skills/optics-graph-design/references/laser-aom-optics.md) · [Hardware and layout](plugins/hksop-step2-board/skills/board-auto-layout/references/laser-aom-board.md) · [Solid geometry and offline review](plugins/hksop-step3-manufacture/skills/json-to-3d-verify/references/laser-board-review.md)
 
-## AI21 indexing adapter
+## AI21-C continuous angle adjustment
 
-[Explore the assembly](https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html) · [Download the offline HTML](https://github.com/ustcredapple-dotcom/HKSOP-Harness/raw/refs/heads/main/docs/AI21.html) · [21 positions](examples/ai21/ai21-positions.csv) · [Custom part input](examples/ai21/ai21-wishes.json)
+[Explore the assembly](https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html) · [Download the offline HTML](https://github.com/ustcredapple-dotcom/HKSOP-Harness/raw/refs/heads/main/docs/AI21.html) · [Custom part input](examples/ai21/ai21-wishes.json)
 
-Select **看贯穿** in the Chinese viewer to trace the central M4×30 screw through both Ø4.30 mm clearance holes into the post. The two M4×14 screws engage the eccentric threads in the upper plate and the post respectively. Drag the **分解** slider to reveal the indexing pin and centering boss.
+Keep the post fixed and try +3.5° in **读刻度** (scale view). The upper plate rotates continuously through ±10° around the Ø11 mm pilot. The graduations are 1° apart. Positive angles run counterclockwise as viewed from above. In **侧顶透视** (cutaway), the M3×8 flat-point set screw bears against the pilot to hold the setting temporarily.
 
-Select **读刻度** and move from +5° to +6°. The lower and upper hole numbers change from (+5, +5) to (−4, −5). Multiply the lower number by 11° and subtract the upper number times 10°. Positive rotation is counterclockwise from above. On the physical assembly, keep the post fixed, remove the top device and reposition the pin. R2-M1 covers ±10° in 1° steps. Physical accuracy remains unmeasured.
+Clamp the plates to the post with the M4×14 screw in the arc slot before fitting the UMA1. Its central M4×30 passes through both plates into the post. Its offset M4×14 threads into the upper plate. Remove the UMA1 to access the slot before readjustment. The AI21-C R0 prototype still needs bench tests for angular shift during tightening and slip under load.
 
 ## L50 horizontal-axis pitch adjustment
 
