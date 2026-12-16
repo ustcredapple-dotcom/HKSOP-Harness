@@ -6,7 +6,7 @@
 
 <p>Optical Graph → Board Layout → 3D Verification & Manufacture<br><small>Custom CAD is an optional branch that returns to board verification</small></p>
 
-<p><a href="#start-with-the-532-nm-fiber-splitter">PM-532 digital design example</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html">AI21 assembly</a> · <a href="#install-into-agent-clients">Three-client installation</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP Core</a> · <a href="compatibility.json">Compatibility v1.5.0</a> · <a href="LICENSE">All Rights Reserved</a></p>
+<p><a href="#start-with-the-532-nm-fiber-splitter">PM-532 digital design example</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html">AI21 assembly</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/LX7.html">LX7 translation stage</a> · <a href="#install-into-agent-clients">Three-client installation</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP Core</a> · <a href="compatibility.json">Compatibility v1.5.0</a> · <a href="LICENSE">All Rights Reserved</a></p>
 
 </div>
 
@@ -59,6 +59,14 @@ python3 scripts/optical_graph_to_board.py results/laser/trace.json --laser-aom-p
 Select **看贯穿** in the Chinese viewer to trace the central M4×30 screw through both Ø4.30 mm clearance holes into the post. The two M4×14 screws engage the eccentric threads in the upper plate and the post respectively. Drag the **分解** slider to reveal the indexing pin and centering boss.
 
 Select **读刻度** and move from +5° to +6°. The lower and upper hole numbers change from (+5, +5) to (−4, −5). Multiply the lower number by 11° and subtract the upper number times 10°. Positive rotation is counterclockwise from above. On the physical assembly, keep the post fixed, remove the top device and reposition the pin. R2-M1 covers ±10° in 1° steps. Physical accuracy remains unmeasured.
+
+## LX7 single-axis translation stage
+
+[Explore the assembly](https://ustcredapple-dotcom.github.io/HKSOP-Harness/LX7.html) · [Download the offline HTML](https://github.com/ustcredapple-dotcom/HKSOP-Harness/raw/refs/heads/main/docs/LX7.html) · [12.5 mm grid lookup](examples/lx7/lx7-grid.csv) · [Custom part input](examples/lx7/lx7-wishes.json)
+
+Select **按位置选格** in the Chinese viewer and enter **8 mm**. Move the post to the next grid point at 12.5 mm. Turn the post and base 180°, keep the UMA1 facing the same way, and travel 4.5 mm back. The 0–7 mm stroke covers the 5.5–7 mm interval from either side. Remove the slide and base to reach the post mounting screws before changing grid points.
+
+For fine adjustment, back off one end screw before advancing the opposite M3. Lightly tighten the side M3, recheck the scale, then tighten the two M4 slot screws alternately. R0 is a digital prototype with 0.25 mm scale divisions. Backlash and position shift during locking still need bench tests.
 
 ## Connect HKSOP Core
 

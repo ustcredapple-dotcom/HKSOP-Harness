@@ -1,0 +1,69 @@
+{
+  "wishes": [
+    {
+      "wishId": "WISH-LX7-R0",
+      "title": "LX7 单轴位置微调块",
+      "trigger": "单向0至7 mm，换格后转柱180°，上件朝向不变，沿用 AI21-C 的 M3 侧顶与 M4 压紧方式",
+      "opticalDatum": {
+        "worldCenterMm": {
+          "x": 0,
+          "y": 0,
+          "z": 12.5
+        },
+        "basis": "机械轴线与上端面交点，Z=0 为柱顶。沿 X 运动，未假设负载光心"
+      },
+      "envelopeBudgetMm": {
+        "xMin": -38,
+        "xMax": 38,
+        "yMin": -30,
+        "yMax": 21.1
+      },
+      "mountingInterface": {
+        "frame": "post-top-local",
+        "holeOffsetsMm": [
+          {
+            "xMm": 0,
+            "yMm": 8.5,
+            "type": "M4"
+          },
+          {
+            "xMm": -6.01040764,
+            "yMm": -6.01040764,
+            "type": "M4"
+          },
+          {
+            "xMm": -5,
+            "yMm": 0,
+            "type": "pin"
+          },
+          {
+            "xMm": 5,
+            "yMm": 0,
+            "type": "pin"
+          }
+        ],
+        "support": "H12.5 B4 R3",
+        "upper": "UMA1-R10 S5, M4 at (0,0) & (0,-8.5), extra (0,+8.5) for reversal, pins ±5",
+        "strokeMm": [
+          0,
+          7
+        ],
+        "scaleDivisionMm": 0.25,
+        "referenceGridPitchMm": 12.5
+      },
+      "commercialHardware": [
+        "2 × M3×0.5×16 flat",
+        "1 × M3×0.5×6 flat",
+        "4 × M4×8",
+        "2 × M4×14",
+        "4 × Ø2×8"
+      ],
+      "riserThicknessMm": 12.5,
+      "axialTravelMm": 7,
+      "keepoutNeighbors": [
+        "Install post first",
+        "Reserve horizontal key access from ±X and +Y, vertical from +Z. No board layout provided."
+      ]
+    }
+  ]
+}

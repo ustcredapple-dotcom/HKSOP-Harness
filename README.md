@@ -6,7 +6,7 @@
 
 <p>光路原理 → 二维排板 → 三维核验与制造<br><small>定制件按需介入，入库后返回排板复验</small></p>
 
-<p><a href="#从-532-nm-光纤一分三开始">532 nm 数字设计示例</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html">AI21 交互装配</a> · <a href="#安装到客户端">三端插件安装</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP 本体</a> · <a href="compatibility.json">兼容清单 v1.5.0</a> · <a href="LICENSE">版权保留</a></p>
+<p><a href="#从-532-nm-光纤一分三开始">532 nm 数字设计示例</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html">AI21 交互装配</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/LX7.html">LX7 位置微调</a> · <a href="#安装到客户端">三端插件安装</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP 本体</a> · <a href="compatibility.json">兼容清单 v1.5.0</a> · <a href="LICENSE">版权保留</a></p>
 
 </div>
 
@@ -59,6 +59,14 @@ python3 scripts/optical_graph_to_board.py results/laser/trace.json --laser-aom-p
 选择“看贯穿”，可见 UMA1 的中心 M4×30 穿过两片 Ø4.30 光孔，拧入万能柱中心。两颗 M4×14 分别锁在上片偏心螺孔和柱顶偏心螺孔。拖动“分解”可查看分度销和定心凸台。
 
 在“读刻度”里把 +5° 切到 +6°，观察配孔从上下片各 +5 号变为下片 −4 号、上片 −5 号。俯视逆时针为正，转角为下片孔号 × 11° 减上片孔号 × 10°。柱脚保持固定，实际换档需拆下上件并重插分度销。R2-M1 的调节范围为 ±10°，1° 为设计步距，实物精度待测。
+
+## LX7 一维位置微调块
+
+[打开三维装配](https://ustcredapple-dotcom.github.io/HKSOP-Harness/LX7.html) · [下载离线 HTML](https://github.com/ustcredapple-dotcom/HKSOP-Harness/raw/refs/heads/main/docs/LX7.html) · [12.5 mm 选格表](examples/lx7/lx7-grid.csv) · [定制件输入](examples/lx7/lx7-wishes.json)
+
+点「按位置选格」，输入 **8 mm**。将柱移到 12.5 mm 的相邻格，转柱和底座 180°，保持 UMA1 朝向，再反向进给 4.5 mm。LX7 单向行程 0–7 mm，两种装法在 5.5–7 mm 之间重叠。换格前需先卸滑块和底座，露出柱脚螺钉。
+
+同格调节时，先退让位端，再用另一端的 M3 推进。轻拧侧面 M3 预锁，复读刻度后交替拧紧两颗长槽 M4。R0 为数字样机，每格 0.25 mm，回差与锁紧偏移仍待实测。
 
 ## 对接 HKSOP 本体
 
