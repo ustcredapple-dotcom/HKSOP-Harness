@@ -228,6 +228,11 @@ def verify(root, replay=True):
         project, data, checks, selection = design(
             json.loads((root / "input.json").read_bytes())
         )
+        # 2.0 review packages predating the fiber options have no secondary shortlist.
+        legacy = json.loads((root / "selection.json").read_bytes())
+        if legacy.get("format") == "hksop-selection-v2":
+            selection = dict(selection, format="hksop-selection-v2")
+            del selection["fiberAlternatives"]
         for name, value in {
             "project.json": project,
             "trace.json": data,

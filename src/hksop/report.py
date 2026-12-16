@@ -35,11 +35,15 @@ def _schematic(source):
 
 def render_report(project, trace, verification, selection, schematic_svg):
     """Return a stand-alone HTML report, including partial and unsuccessful designs."""
+    selection = selection or {}
     payload = [
         project or {},
         trace or {},
         verification or {},
-        (selection or {}).get("review", []),
+        {
+            "review": selection.get("review", []),
+            "fiberAlternatives": selection.get("fiberAlternatives", {}),
+        },
         _schematic(schematic_svg),
     ]
     data = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
@@ -136,8 +140,10 @@ nav,.pad{padding:10px}.tools button{font-size:13px}.tools{gap:3px}td,th{padding:
 
 _APP = r"""'use strict';
 const el=id=>document.getElementById(id);
-const [project,trace,verify,review,svg]=JSON.parse(new TextDecoder().decode(
+const [project,trace,verify,selection,svg]=JSON.parse(new TextDecoder().decode(
   Uint8Array.from(atob(el('payload').content.textContent),c=>c.charCodeAt(0))));
+const {review,fiberAlternatives}=selection;
+const secondary=new Map(Object.entries(fiberAlternatives||{}));
 const parts=project.parts||[], paths=project.paths||[], items=[...parts,...paths];
 const board=project.board||{}, W=board.widthMm||0,H=board.heightMm||0,pitch=board.pitchMm||0;
 const thickness=board.thicknessMm||0, checks=verify.checks||[], terminals=Object.entries(trace.terminals||{});
@@ -186,12 +192,31 @@ function summary(){
  items.forEach((x,i)=>add(select,'option',x.id+' · '+(x.type||t('光束','Beam'))).value=i);
  select.disabled=!items.length;inspect();
 }
+function fiberOption(item){
+ const labels=new Map([
+   ['refocus_for_each_wavelength',t('每次换波长需手动重新调焦','Refocus manually after each wavelength change')],
+   ['verify_mode_field_and_beam_diameter',t('核对模场与光束直径','Check mode field and beam diameter')],
+   ['verify_pm_axis_and_extinction',t('核对保偏轴与消光比','Check PM axis and extinction ratio')],
+   ['verify_focus_tool_and_fiber_tail_clearance',t('检查调焦工具与尾纤净空','Check focusing-tool and fiber-tail clearance')],
+   ['reverse_coupling_efficiency_unmeasured',t('反向耦合效率未实测','Reverse coupling efficiency unmeasured')],
+   ['verify_catalog_availability',t('待核对器件库是否可用','Confirm catalog availability')]
+ ]);
+ const limits=(item.checks||[]).map(code=>labels.get(code)||code);
+ if(item.physicalTrial===false)limits.unshift(t('尚未实物试装','No physical trial'));
+ const model=(item.kitId==='uvfc46-uma1-r1'?'UVFC46 · ':'')+fmt(item.model);
+ const tier='Tier '+fmt(item.tier)+t(' · 仅评审',' · Review only');
+ return {model,tier,limits:limits.join(' · ')};
+}
 function inspect(){
  const obj=items[chosen],box=el('detail');box.replaceChildren();if(!obj)return;
  el('pick').value=chosen;
  function line(label,val){const d=add(box,'div',null,'datum');add(d,'small',label);add(d,'div',val);}
  if(obj.center){
    line(t('型号 / 包络标识','Model / envelope ID'),obj.kitId||obj.type);
+   for(const item of secondary.get(obj.id)||[]){
+     const option=fiberOption(item);
+     line(t('光纤端口次选','Secondary fiber option')+' · '+option.tier,option.model);
+   }
    line(t('光心 X, Y, Z / mm','Optical center X, Y, Z / mm'),vec(obj.center));
    line(t('包络 / mm','Envelope / mm'),vec(obj.size,' × '));
    line(t('安装孔 X, Y / mm','Mounting holes X, Y / mm'),(obj.holes||[]).map(h=>vec(h)).join(' · ')||'—');
@@ -239,6 +264,12 @@ function tables(){
  const assumptions=(trace.model_assumptions||[]).map(a=>[a.node,(a.assumptions||[]).map(v=>terms.get(v)||v).join(' · ')]);
  table(t('终端光束','Terminal beams'),['ID','mW','Δ MHz',t('偏振','Pol.'),'λ / nm','2w / mm',t('耦合上限 / mW','Spatial coupling / mW')],
    terminals.flatMap(([id,out])=>(out.beams?.length?out.beams:[out]).map(b=>[id,b.power_mw,b.freq_shift_mhz,b.pol,b.wavelength_nm,b.diameter_mm,b.coupled_power_mw])),true,true);
+ table(t('光纤端口次选 · 保留主选','Secondary fiber options · Primary selection unchanged'),
+   [t('端口 ID','Port ID'),t('次选型号','Secondary model'),t('套件 ID','Kit ID'),t('级别','Tier'),t('已知局限与待核项','Limitations and checks')],
+   [...secondary].flatMap(([id,options])=>options.map(item=>{
+     const option=fiberOption(item);
+     return [id,option.model,item.kitId,option.tier,option.limits];
+   })),true,true);
  table(t('设计检查','Design checks'),[t('项目','Test'),t('结果','Result'),t('计算值','Actual'),t('目标','Expected')],
    checks.map(c=>[c.name,c.passed,c.actual,c.expected]),!okay);
  table(t('诊断与警告','Diagnostics'),[t('对象','Target'),t('级别','Level'),t('诊断码','Code'),t('说明','Message')],

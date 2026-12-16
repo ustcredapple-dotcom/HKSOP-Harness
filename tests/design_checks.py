@@ -31,6 +31,21 @@ class Design(unittest.TestCase):
             design(raw)
         self.assertEqual(raw["goals"]["DP1_FC"]["min_power_mw"], 1)
 
+    def test_review_only_fiber_alternatives(self):
+        for wavelength in (369, 399, 532, 780):
+            raw = parse_request(f"{wavelength} nm 75 mW DP +160 MHz, SP -80 MHz")
+            project, _, _, selection = design(raw)
+            options = selection["fiberAlternatives"]
+            expected = {"DP1_FC", "SP1_FC"} if wavelength in (369, 399) else set()
+            self.assertEqual(set(options), expected)
+            for key, rows in options.items():
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["kitId"], "uvfc46-uma1-r1")
+                self.assertTrue(rows[0]["reviewOnly"])
+                self.assertEqual(rows[0]["tier"], 2)
+                self.assertNotEqual(selection["mechanicalCandidates"][key]["kitId"], rows[0]["kitId"])
+            self.assertNotIn("uvfc46-uma1-r1", json.dumps(project["parts"]))
+
     def test_branch_loss_and_connections(self):
         with patch.dict(
             os.environ, {"HKSOP_ROOT": "/missing", "HKSOP_NODE": "/missing"}

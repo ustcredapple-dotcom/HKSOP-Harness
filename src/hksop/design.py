@@ -7,7 +7,7 @@ from optical_graph.schema import FORMAT
 
 from .acceptance import evaluate
 from .brief import choices, fields, normalize, synthesize
-from .catalog import select
+from .catalog import fiber_options, select
 from .layout import solve
 
 
@@ -163,5 +163,6 @@ def design(raw, inventory=None):
     if best is None:
         raise NoSolution(trials)
     _, project, actual, result, selection = best
+    selection["fiberAlternatives"] = fiber_options(actual, inventory)
     project["alternatives"] = trials
     return project, actual, result, selection

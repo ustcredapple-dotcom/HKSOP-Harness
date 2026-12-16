@@ -2,6 +2,12 @@
 
 日常设计从 Harness 的独立入口开始。需要核对原生安装座、转向镜、孔位和光闸预留时，可额外安装公开 HKSOP Core，使用本页的详细布局接口。它读取本机 Core 目录，不需要整库 STEP。命令从 Harness 仓库根目录执行，示例假定 Core 在相邻目录。
 
+## 查看近紫外光纤次选
+
+[UVFC46-UMA1-R1](https://github.com/ustcredapple-dotcom/HKSOP/tree/main/library/standard/uvfc46-uma1-r1) 是 Tier 2 手调准直选项。369 nm 或 399 nm 单线、FC/APC、光高 62.5 mm、追迹及设计光斑直径均小于 4.8 mm 时，Studio 和命令行报告在对应光纤端口显示该选项。离线设计的 `selection.json` 中查看 `fiberAlternatives`。使用原生选型单时，查看 `mechanicalCandidates` 中各端口的 `alternatives`，此时会核对已安装目录。
+
+原手动耦合头和固定准直器仍为各自首选。展示次选不会替换器件或写入主选 BOM。若使用此件，在 Core 中显式指定套件 ID，按[光口与底座基准](https://github.com/ustcredapple-dotcom/HKSOP/blob/main/library/standard/uvfc46-uma1-r1/README.md)重新排板。不同波长须分别调焦。反向耦合效率、保偏轴、消光比、工具行程和尾纤空间须另行验证。原厂图模与总装 STEP 未随公开目录分发。
+
 ## 先生成选型单
 
 ```bash

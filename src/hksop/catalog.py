@@ -2,7 +2,7 @@
 
 from math import isfinite
 
-from optical_layout.laser_plan import laser_plan
+from optical_layout.laser_plan import fiber_port_alternatives, laser_plan
 
 from .brief import fields
 
@@ -98,7 +98,7 @@ def select(graph, data, hardware, pitch, inventory=None):
         )
     # Warnings from selection are retained, even if a user supplied a trial size.
     return dict(
-        format="hksop-selection-v2",
+        format="hksop-selection-v3",
         mechanicalCandidates=selected,
         catalogVersion=plan["catalogVersion"],
         review=plan["review"],
@@ -106,6 +106,15 @@ def select(graph, data, hardware, pitch, inventory=None):
         shutters=shutters,
         manufacturing_released=False,
     )
+
+
+def fiber_options(actual, inventory):
+    """Use the routed trace and keep secondary choices separate from the selected BOM."""
+    return {
+        row["id"]: options
+        for row in actual["nodes"]
+        if (options := fiber_port_alternatives(row, actual, inventory))
+    }
 
 
 def positive(v):

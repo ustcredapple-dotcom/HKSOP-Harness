@@ -6,6 +6,8 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
 import unittest
 
@@ -14,6 +16,7 @@ from hksop.delivery import same_result
 from hksop.report import render_report
 from optical_graph.laser import build_graph
 from optical_graph.renderer import render_svg
+from optical_layout.laser_plan import fiber_alternatives
 
 
 class Parse(HTMLParser):
@@ -40,6 +43,38 @@ def payload(html):
 
 
 class OfflineReport(unittest.TestCase):
+    def test_secondary_fiber_options(self):
+        primary = {"id": "OUT", "kitId": "primary", "center": [0, 0, 62.5]}
+        options = fiber_alternatives(
+            role="fiber_output",
+            wavelength_nm=399,
+            height_mm=62.5,
+            connector="FC/APC",
+            diameter_mm=1.2,
+        )
+        selection = {"fiberAlternatives": {"OUT": options}}
+        html = render_report({"parts": [primary]}, {}, {}, selection, None)
+        project, _, _, data, _ = payload(html)
+        self.assertEqual(project["parts"][0]["kitId"], "primary")
+        self.assertEqual(data["fiberAlternatives"], selection["fiberAlternatives"])
+        self.assertEqual(options[0]["model"], "ADFCA-4.6-APC")
+        self.assertTrue(options[0]["reviewOnly"])
+        self.assertEqual(options[0]["tier"], 2)
+        self.assertIn("reverse_coupling_efficiency_unmeasured", options[0]["checks"])
+        empty = render_report({}, {}, {}, {}, None)
+        self.assertEqual(payload(empty)[3]["fiberAlternatives"], {})
+        if shutil.which("node"):
+            zh, en = rendered_tables(html)
+            for text in (zh, en):
+                for term in ("OUT", "UVFC46", "ADFCA-4.6-APC", "uvfc46-uma1-r1", "Tier 2"):
+                    self.assertIn(term, text)
+                self.assertFalse(any(code in text for code in options[0]["checks"]))
+            self.assertIn("仅评审", zh)
+            self.assertIn("反向耦合效率未实测", zh)
+            self.assertIn("Review only", en)
+            self.assertIn("Reverse coupling efficiency unmeasured", en)
+            self.assertEqual(rendered_tables(empty), ["", ""])
+
     def test_replay_roundoff_only(self):
         expected = {"mW": [13.740458015267182, 0.0], "valid": True}
         self.assertTrue(
@@ -91,6 +126,40 @@ class OfflineReport(unittest.TestCase):
             self.assertNotIn("innerHTML", html)
             self.assertEqual(payload(html)[-1], "")
             self.assertEqual(payload(html)[0]["name"], text)
+
+
+def rendered_tables(html):
+    """Exercise the embedded report in both languages with a minimal text-only DOM."""
+    encoded = re.search(r'<template id="payload">([^<]*)</template>', html)[1]
+    script = re.search(r"<script>(.*?)</script>", html, re.S)[1]
+    harness = """
+    class Element {
+      children=[]; textContent=''; style={};
+      getContext(){} setAttribute(){} addEventListener(){}
+      append(child){this.children.push(child);}
+      replaceChildren(){this.children=[];}
+      text(){return this.textContent+this.children.map(n=>n.text()).join('');}
+    }
+    const nodes=new Map(),window={devicePixelRatio:1};
+    const document={documentElement:{},createElement:()=>new Element(),querySelectorAll:()=>[],
+      getElementById(id){if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);}};
+    class ResizeObserver {observe(){}}
+    document.getElementById('payload').content={textContent:'PAYLOAD'};
+    """.replace("PAYLOAD", encoded)
+    run = """
+    const zh=el('tables').text();
+    el('lang').onclick();
+    console.log(JSON.stringify([zh,el('tables').text()]));
+    """
+    output = subprocess.run(
+        ["node", "-"],
+        input=harness + script + run,
+        encoding="utf-8",
+        capture_output=True,
+        check=True,
+        timeout=10,
+    )
+    return json.loads(output.stdout)
 
 
 if __name__ == "__main__":

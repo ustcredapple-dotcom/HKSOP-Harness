@@ -10,6 +10,7 @@ STANDARD_BOARDS = [(250,200),(300,200),(350,250),(450,300),(450,350),(500,350),(
 FOUR = {"PBS","NPBS","SamplerPlate","Dichroic"}
 SOURCES = {"LaserSource","FiberSource"}
 TERMINALS = {"Camera","Photodiode","BeamDump","TargetPlane","FiberCoupler"}
+UVFC46 = "uvfc46-uma1-r1"
 MOTORIZED_WAVEPLATE = "waveplate-motorized-yxra40-r1"
 SINGLE_WAVEPLATES = {"HalfWaveplate", "QuarterWaveplate"}
 V = ((1,0),(0,1),(-1,0),(0,-1))
@@ -152,6 +153,8 @@ def lower(graph, stages, hardware=None, *, selection=None):
         hw = spec["hardware"]
         if selection:
             spec["kit"] = selection["mechanicalCandidates"][key]["kitId"]
+        if spec["kit"] == UVFC46 or hw.get("kitId") == UVFC46:
+            raise ValueError(f"{key}: {UVFC46} is a review-only collimator, not a fixed-focus or MFT replacement")
         if manual_profile:
             for request in (hw, spec["params"]):
                 if request.get("actuation") in ("motorized", "piezo") or request.get("steeringActuation") == "motorized":

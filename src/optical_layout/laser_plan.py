@@ -1,7 +1,7 @@
 """Opt-in, review-only hardware shortlist for a single laser feeding PBS taps."""
 import math
 
-from .lowering import MOTORIZED_WAVEPLATE, kit_for, mirror_kit, pbs_split_waveplate_ids, public_manual
+from .lowering import MOTORIZED_WAVEPLATE, UVFC46, kit_for, mirror_kit, pbs_split_waveplate_ids, public_manual
 
 
 TAP = "mt-cube-pbs-1inch-vertical-r1"
@@ -9,6 +9,51 @@ RETURN = "new-pbs-05"
 STEER = "motor-1-45-flip-3dp-r1"
 BLOCK = "lbtek-lbc1-h62p5-smallpost50-r1"
 DUMP = "compact-beam-dump-bd1-r2"
+
+
+def fiber_alternatives(*, role, wavelength_nm, height_mm, connector, diameter_mm, inventory=None):
+    """R1 is a single-line, manually refocused FC/APC candidate, never an automatic substitution."""
+    if (role not in ("fiber_source", "fiber_output") or wavelength_nm not in (369, 399)
+            or height_mm != 62.5 or connector != "FC/APC" or type(diameter_mm) not in (int, float)
+            or not 0 < diameter_mm < 4.8):
+        return []
+    if inventory is not None:
+        kits, slim, _ = inventory
+        row = slim.get(UVFC46, {})
+        if (UVFC46 not in kits or row.get("placementAllowed") is not True
+                or row.get("tier") != 2 or row.get("primitive") != "fiber_port"
+                or row.get("parameters", {}).get("kind") != "collimator"
+                or row.get("opticalAxisHeightMm") != height_mm or row.get("clearApertureMm") != 4.8):
+            return []
+    checks = ["refocus_for_each_wavelength", "verify_mode_field_and_beam_diameter",
+              "verify_pm_axis_and_extinction", "verify_focus_tool_and_fiber_tail_clearance"]
+    if role == "fiber_output":
+        checks.append("reverse_coupling_efficiency_unmeasured")
+    if inventory is None:
+        checks.append("verify_catalog_availability")
+    return [dict(kitId=UVFC46, model="ADFCA-4.6-APC", role=role, tier=2, reviewOnly=True,
+                 catalogAvailable=True if inventory is not None else None, connector=connector,
+                 clearApertureMm=4.8, wavelengthNm=wavelength_nm, opticalAxisHeightMm=height_mm,
+                 physicalTrial=False, checks=checks)]
+
+
+def fiber_port_alternatives(node, data, inventory=None):
+    """Use the traced port, including local height changes and the propagated spot diameter."""
+    kind = node.get("type")
+    if kind not in ("FiberSource", "FiberCoupler"):
+        return []
+    source = kind == "FiberSource"
+    end, state = ("from", "start") if source else ("to", "end")
+    ports = [b[state] for b in data.get("trace", {}).get("beams", [])
+             if b[end] == node["id"] + ".front"]
+    if len(ports) != 1:
+        return []
+    beam = ports[0]
+    params = node["params"]
+    diameter = max(params.get("design_diameter_mm") or 0, beam["diameter_mm"])
+    return fiber_alternatives(role="fiber_source" if source else "fiber_output",
+                              wavelength_nm=beam["wavelength_nm"], height_mm=beam["height_mm"],
+                              connector=params.get("connector"), diameter_mm=diameter, inventory=inventory)
 
 
 def _coupling_folds(nodes, links):
@@ -181,6 +226,11 @@ def laser_plan(graph, inventory, *, pitch=25, max_cw_mw=None):
             review.append(dict(node=key, reason="verify_isolator_model_and_rating"))
         else:
             consider(key, kind, kit_for(node))
+
+        alternatives = fiber_port_alternatives(node, data, inventory)
+        if alternatives:
+            # Preserve the primary kit and its review list, including any blocking issue.
+            items[key]["alternatives"] = alternatives
 
     return dict(format="hksop-laser-aom-plan-v1", graph=data["name"], catalogVersion=full["version"],
                 wavelengthNm=wavelength, maxCwMw=max_cw_mw, manufacturing_released=False,

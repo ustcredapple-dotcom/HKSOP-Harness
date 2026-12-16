@@ -5,10 +5,10 @@
   "core": {
     "repository": "https://github.com/ustcredapple-dotcom/HKSOP",
     "branch": "main",
-    "inspectedCommit": "2032e950c890242cb57f33f1eb76c4c2d9e11079",
-    "inspectedCatalogMetadata": "2026-11-12.standard-restored-no-r8",
-    "validatedCatalog": "2026-11-12.standard-restored-no-r8",
-    "validatedCatalogSha256": "0438a7179f889fd1beed6ecfdf970edf5ce03106f6e7827b1aa2d1f8d163dd36",
+    "inspectedCommit": "65d7d099be3f311d357465936a1d191a3f0cc320",
+    "inspectedCatalogMetadata": "hksop-20261216T070054Z-535ebaba",
+    "validatedCatalog": "hksop-20261216T070054Z-535ebaba",
+    "validatedCatalogSha256": "d52ba61e5005480180c93302a4f1571c683a8a83d61656851733356526ebc9a1",
     "requiredFiles": [
       "hksop.py",
       "library/catalog.json",

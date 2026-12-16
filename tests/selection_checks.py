@@ -47,6 +47,18 @@ class SelectionCLI(unittest.TestCase):
         self.call("--laser-aom-plan","--pitch","12.5","-o",self.tmp/"plan")
         return read(self.tmp/"plan/laser-aom-plan.json")
 
+    def test_uv_review_with_registered_core(self):
+        plan = self.plan(laser_split(wavelength_nm=399))
+        ports = [row for key, row in plan["mechanicalCandidates"].items() if key.endswith("_FC")]
+        self.assertEqual(len(ports),3)
+        for port in ports:
+            self.assertEqual(port["kitId"],"fiber-coupling-mft-rear-r3")
+            option, = port["alternatives"]
+            self.assertEqual(option["kitId"],"uvfc46-uma1-r1")
+            self.assertEqual(option["tier"],2)
+            self.assertTrue(option["catalogAvailable"])
+            self.assertTrue(option["reviewOnly"])
+
     def approve_fixture(self,d):
         # Synthetic data in a throw-away test directory. Never approve a user plan.
         d["approval"]["confirmed"]=True
@@ -100,11 +112,13 @@ class SelectionCLI(unittest.TestCase):
         self.reject(d,"review evidence")
         self.approve_fixture(d)
         self.reject(d,"pitch","--pitch","25")
-        for kind in ("kit","targets","fingerprint"):
+        for kind in ("kit","targets","alternatives","fingerprint"):
             with self.subTest(kind=kind):
                 bad=deepcopy(d)
                 if kind=="kit":
                     bad["mechanicalCandidates"]["OUT1.steering"]["kitId"]="fixed-1-45"
+                elif kind=="alternatives":
+                    bad["mechanicalCandidates"]["OUT1"]["alternatives"]=[{"kitId":"uvfc46-uma1-r1"}]
                 elif kind=="targets":
                     bad["layoutTargets"]["freeM6PerShutter"]=3
                 else:
@@ -133,6 +147,8 @@ class SelectionCLI(unittest.TestCase):
         self.assertIn(rationale.read_text(),(self.dest/"step1_design_rationale.md").read_text())
         write(hardware,{"H_STAGE2":{"actuation":"motorized"}})
         self.assertIn("cannot substitute",self.call("--hardware",hardware,"-o",self.tmp/"other",expected=1))
+        write(hardware,{"OUT1":{"fixedFocus":True,"kitId":"uvfc46-uma1-r1"}})
+        self.assertIn("review-only",self.call("--hardware",hardware,"-o",self.tmp/"other",expected=1))
         write(hardware,{"unknown":{}})
         self.assertIn("known node IDs",self.call("--hardware",hardware,"-o",self.tmp/"other",expected=1))
 

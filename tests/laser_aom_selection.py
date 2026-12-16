@@ -14,7 +14,9 @@ sys.path[:0] = [str(ROOT / "src"), str(EXAMPLE)]
 from laser_aom import build_graph, laser_split
 from optical_graph import BeamDump, FiberCoupler, OpticalGraph, SpatialFold
 from optical_layout.laser_plan import BLOCK, DUMP, RETURN, STEER, TAP, laser_plan
-from optical_layout.lowering import MOTORIZED_WAVEPLATE, kit_for
+from optical_layout.lowering import MOTORIZED_WAVEPLATE, UVFC46, kit_for
+from optical_layout.laser_plan import fiber_alternatives, fiber_port_alternatives
+from pm_graph_fixture import build_graph as pm_graph
 
 
 def inventory():
@@ -30,6 +32,53 @@ def inventory():
 
 
 class LaserPlan(unittest.TestCase):
+    def test_uvfc46_review_only_in_both_directions(self):
+        for wavelength in (369, 399):
+            graph = pm_graph()
+            graph.nodes["IN"] = replace(graph.nodes["IN"], wavelength_nm=wavelength)
+            inv = inventory()
+            primary = laser_plan(graph, inv)
+            inv[0][UVFC46] = {"id": UVFC46}
+            inv[1][UVFC46] = dict(kitId=UVFC46, tier=2, primitive="fiber_port", placementAllowed=True,
+                                 parameters=dict(kind="collimator"), opticalAxisHeightMm=62.5, clearApertureMm=4.8)
+            plan = laser_plan(graph, inv)
+            for key in ("IN", "OUT1", "OUT2", "OUT3"):
+                row = plan["mechanicalCandidates"][key]
+                alt, = row.pop("alternatives")
+                self.assertEqual(row["kitId"], "fiber-coupling-mft-rear-r3")
+                self.assertEqual((alt["kitId"], alt["tier"], alt["wavelengthNm"]), (UVFC46, 2, wavelength))
+                self.assertTrue(alt["reviewOnly"] and alt["catalogAvailable"])
+                self.assertFalse(alt["physicalTrial"])
+                self.assertIn("verify_pm_axis_and_extinction", alt["checks"])
+                self.assertEqual("reverse_coupling_efficiency_unmeasured" in alt["checks"], key != "IN")
+            self.assertEqual(primary, plan)
+            del inv[0]["fiber-coupling-mft-rear-r3"]
+            self.assertIsNone(laser_plan(graph, inv)["mechanicalCandidates"]["OUT1"]["kitId"])
+            inv[1][UVFC46]["placementAllowed"] = False
+            self.assertNotIn("alternatives", laser_plan(graph, inv)["mechanicalCandidates"]["IN"])
+
+    def test_uvfc46_limits_and_offline_review(self):
+        request = dict(role="fiber_output", wavelength_nm=399, connector="FC/APC",
+                       height_mm=62.5, diameter_mm=1)
+        alt, = fiber_alternatives(**request)
+        self.assertIsNone(alt["catalogAvailable"])
+        self.assertIn("verify_catalog_availability", alt["checks"])
+        for key, value in (("wavelength_nm", 350), ("wavelength_nm", 532), ("wavelength_nm", 780),
+                           ("connector", "FC/PC"), ("diameter_mm", 4.8), ("diameter_mm", float("nan")),
+                           ("role", "source"), ("height_mm", 75), ("inventory", inventory())):
+            with self.subTest(field=key, value=value):
+                self.assertFalse(fiber_alternatives(**{**request, key: value}))
+        graph = pm_graph()
+        graph.nodes["IN"] = replace(graph.nodes["IN"], wavelength_nm=399)
+        data = graph.to_dict(True)
+        node = next(n for n in data["nodes"] if n["id"] == "OUT1")
+        beam = next(b for b in data["trace"]["beams"] if b["to"] == "OUT1.front")
+        self.assertTrue(fiber_port_alternatives(node, data))
+        beam["end"]["height_mm"] = 87.5
+        self.assertFalse(fiber_port_alternatives(node, data))
+        beam["end"].update(height_mm=62.5, diameter_mm=5)
+        self.assertFalse(fiber_port_alternatives(node, data))
+
     def test_review_not_release(self):
         plan = laser_plan(build_graph(), inventory())
         self.assertFalse(plan["manufacturing_released"])
