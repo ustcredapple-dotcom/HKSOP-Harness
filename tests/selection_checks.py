@@ -37,7 +37,7 @@ class SelectionCLI(unittest.TestCase):
         self.dest=self.tmp/"board"
 
     def call(self,*args,expected=0):
-        cmd=[sys.executable,"-B",str(CLI),str(self.graph),"--profile","public-manual",*args]
+        cmd=[sys.executable,"-I","-B",str(CLI),str(self.graph),"--profile","public-manual",*args]
         result=subprocess.run(cmd,cwd=self.tmp,capture_output=True,text=True,timeout=60)
         self.assertEqual(result.returncode,expected,result.stdout+result.stderr)
         return result.stderr
