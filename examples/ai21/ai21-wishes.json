@@ -1,0 +1,68 @@
+{
+  "wishes": [
+    {
+      "wishId": "WISH-AI21-R2-M1",
+      "title": "AI21 双片微调块 · 双侧刻度 · 中心贯穿锁柱",
+      "trigger": "固定万能柱，机械分度 ±10° 步距 1°",
+      "opticalDatum": {
+        "worldCenterMm": {
+          "x": 0,
+          "y": 0,
+          "z": 12.5
+        },
+        "basis": "转接件机械轴线与上端面的交点，光高由组合决定"
+      },
+      "envelopeBudgetMm": {
+        "xMin": -15,
+        "xMax": 15,
+        "yMin": -15,
+        "yMax": 15
+      },
+      "mountingInterface": {
+        "frame": "post-top-local",
+        "holeOffsetsMm": [
+          {
+            "xMm": 0,
+            "yMm": 0,
+            "type": "M4"
+          },
+          {
+            "xMm": 0,
+            "yMm": 8.5,
+            "type": "M4"
+          },
+          {
+            "xMm": -5,
+            "yMm": 0,
+            "type": "pin"
+          },
+          {
+            "xMm": 5,
+            "yMm": 0,
+            "type": "pin"
+          }
+        ],
+        "upper": "UMA1-R10 S5, Ø4.30 at center through U & L for M4×30 to post, M4 thread (0,-8.5) in U, pins ±5",
+        "support": "H12.5 B4 R3 / H25 B6 R2, clock 180",
+        "index": {
+          "countPerPlate": 11,
+          "lowerPitch": 11,
+          "upperPitch": 10,
+          "PCD": 26,
+          "indexPin": 1.5
+        }
+      },
+      "commercialHardware": [
+        "M4×30",
+        "M4×14",
+        "Ø2×8",
+        "Ø1.5×10"
+      ],
+      "keepoutNeighbors": [
+        "M6 bolt access before stacking",
+        "remove upper before indexing"
+      ],
+      "riserThicknessMm": 12.5
+    }
+  ]
+}

@@ -6,7 +6,7 @@
 
 <p>光路原理 → 二维排板 → 三维核验与制造<br><small>定制件按需介入，入库后返回排板复验</small></p>
 
-<p><a href="#从-532-nm-光纤一分三开始">532 nm 数字设计示例</a> · <a href="#安装到客户端">三端插件安装</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP 本体</a> · <a href="compatibility.json">兼容清单 v1.5.0</a> · <a href="LICENSE">版权保留</a></p>
+<p><a href="#从-532-nm-光纤一分三开始">532 nm 数字设计示例</a> · <a href="https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html">AI21 交互装配</a> · <a href="#安装到客户端">三端插件安装</a> · <a href="https://github.com/ustcredapple-dotcom/HKSOP">HKSOP 本体</a> · <a href="compatibility.json">兼容清单 v1.5.0</a> · <a href="LICENSE">版权保留</a></p>
 
 </div>
 
@@ -51,6 +51,14 @@ python3 scripts/optical_graph_to_board.py results/laser/trace.json --laser-aom-p
 `laser-aom-plan.json` 按当前目录列出机械候选、光闸位置和缺口。只有已确认连续光上限时才传 `--max-cw-mw`。选型预审独立于通用排板，不生成排板或采购放行。实际光学件要按波段、最大入射和口径复核。
 
 [建图与锁距](plugins/hksop-step1-optics/skills/optics-graph-design/references/laser-aom-optics.md) · [选型与排板](plugins/hksop-step2-board/skills/board-auto-layout/references/laser-aom-board.md) · [实模与离线预览](plugins/hksop-step3-manufacture/skills/json-to-3d-verify/references/laser-board-review.md)
+
+## AI21 双片角度微调块
+
+[打开三维装配](https://ustcredapple-dotcom.github.io/HKSOP-Harness/AI21.html) · [下载离线 HTML](https://github.com/ustcredapple-dotcom/HKSOP-Harness/raw/refs/heads/main/docs/AI21.html) · [21 档选孔表](examples/ai21/ai21-positions.csv) · [定制件输入](examples/ai21/ai21-wishes.json)
+
+选择“看贯穿”，可见 UMA1 的中心 M4×30 穿过两片 Ø4.30 光孔，拧入万能柱中心。两颗 M4×14 分别锁在上片偏心螺孔和柱顶偏心螺孔。拖动“分解”可查看分度销和定心凸台。
+
+在“读刻度”里把 +5° 切到 +6°，观察配孔从上下片各 +5 号变为下片 −4 号、上片 −5 号。俯视逆时针为正，转角为下片孔号 × 11° 减上片孔号 × 10°。柱脚保持固定，实际换档需拆下上件并重插分度销。R2-M1 的调节范围为 ±10°，1° 为设计步距，实物精度待测。
 
 ## 对接 HKSOP 本体
 
