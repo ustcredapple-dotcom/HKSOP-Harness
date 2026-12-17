@@ -1,0 +1,21 @@
+{
+  "format": "HKSOP-Components/1",
+  "id": "kungshu-louc1-dr-lbtek-mt-am1s5@1",
+  "note": "Kungshu LOUC1-DR + LBTEK BDM1-UVA, Ø25.4 mm. Mechanical proxy only. Mirror source https://lbtek.com/product/77",
+  "types": {
+    "LOUC1-DR": {
+      "source": "https://www.lbtek.com/product/384?path=36%2F103%2F202",
+      "note": "LBTEK MT-AM1S5 proxy. ±4 deg is the reference travel, 0.40 deg/turn. No verified motor ratio, backlash or locking residual.",
+      "params": {"turn": ["@tilt"]},
+      "factors": {
+        "tilt": {
+          "role": "control", "unit": "urad", "value": 0, "range": [-100, 100],
+          "source": "Example local mechanical scan ±100 µrad inside MT-AM1S5 reference travel. Not a measured Kungshu limit."
+        }
+      }
+    }
+  },
+  "instances": {
+    "mountA": {"type": "LOUC1-DR", "maps": ["M"], "bind": {"tilt": "tipA"}}
+  }
+}

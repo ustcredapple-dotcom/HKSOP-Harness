@@ -45,16 +45,16 @@ def _object(pairs):
     return result
 
 
-def _validate(value, depth=0):
-    if depth > 6:
+def _validate(value, depth=0, max_depth=6):
+    if depth > max_depth:
         raise ValueError("JSON structure too deep")
     if isinstance(value, dict):
         for key, item in value.items():
-            _validate(key, depth + 1)
-            _validate(item, depth + 1)
+            _validate(key, depth + 1, max_depth)
+            _validate(item, depth + 1, max_depth)
     elif isinstance(value, list):
         for item in value:
-            _validate(item, depth + 1)
+            _validate(item, depth + 1, max_depth)
     elif isinstance(value, str):
         if len(value) > 256 or any(ord(c) < 32 for c in value):
             raise ValueError("Use short, single-line identifiers")
@@ -80,6 +80,105 @@ def _brief(data):
         if isinstance(model, str) and model.lstrip().startswith(("=", "+", "-", "@")):
             raise ValueError("Invalid hardware model")
     return raw
+
+
+def _language_number(token):
+    # Reject unbounded exponents before the exact reader allocates a Fraction.
+    _, _, exponent = token.lower().partition("e")
+    if len(token) > 128 or (exponent and abs(int(exponent)) > 100):
+        raise ValueError("Number is too large for Studio")
+    return 0
+
+
+def _language_input(data):
+    source = data.decode("utf-8-sig")
+    raw = json.loads(source, object_pairs_hook=_object, parse_float=_language_number,
+                     parse_int=_language_number)
+    _validate(raw, max_depth=24)
+    return source, raw
+
+
+def _language_result(payload):
+    from language.hksop07 import period_core as core
+
+    encoded = core.dumps(payload).encode("utf-8")
+    if len(encoded) > MAX_RESULT:
+        raise ValueError("Result is too large for Studio")
+    return encoded
+
+
+def _language_preview(data):
+    from architecture import models, pipeline, point
+    from language.hksop07 import period_core as core
+
+    # The editor accepts a bounded native graph. Only the registered bench
+    # mappings and grouping are enabled. No file names, scripts or plugin paths.
+    source, raw = _language_input(data)
+    if not isinstance(raw, dict) or raw.get("format") != "HKSOP/0.7":
+        raise ValueError("Expected an HKSOP/0.7 document")
+    maps = raw.get("maps")
+    if not isinstance(maps, dict) or not 1 <= len(maps) <= 64:
+        raise ValueError("Use 1–64 mappings in Studio")
+    if not isinstance(raw.get("vectors"), dict) or len(raw["vectors"]) > 128:
+        raise ValueError("Use at most 128 vectors in Studio")
+    if not isinstance(raw.get("meta", {}), dict) or "resolution" in raw.get("meta", {}):
+        raise ValueError("Open the original document before compilation")
+    for m in maps.values():
+        if not isinstance(m, dict) or (
+            m.get("op") not in models.OPS and m.get("op") != "group"
+            and not (m.get("op") == "expr" and m.get("out") == [] and m.get("expr") == {})
+        ):
+            raise ValueError("Studio supports bench@1, groups and explicit terminals only")
+    if "contract" in raw:
+        raise ValueError("Coverage contracts require a dedicated solver")
+    try:
+        doc = core.loads(source)
+        compiled = pipeline.compile_case(doc, model_ids=["bench@1"])
+        result = point.evaluate(compiled)
+    except core.Unknown as exc:
+        raise ValueError(str(exc)) from exc
+    # Preserve exact rational numerators even beyond JavaScript's safe range.
+    return _language_result(dict(compiled=compiled, compiled_json=core.dumps(compiled),
+                                 outputs=result["outputs"], scope=result["scope"],
+                                 comparisons=result["comparisons"], manufacturing_released=False,
+                                 inside_domain_and_windows=result["inside_domain_and_windows"]))
+
+
+def _language_propose(data):
+    """Run only the built-in passive-fiber proposal with a bounded input."""
+    from architecture.synthesis import propose
+    from language.hksop07 import period_core as core
+
+    source, raw = _language_input(data)
+    core.keys(raw, "document requirements")
+    d, req = raw["document"], raw["requirements"]
+    if not isinstance(d, dict) or not isinstance(req, dict) or d.get("format") != "HKSOP/0.7":
+        raise ValueError("Expected an HKSOP/0.7 document and requirements")
+    maps = d.get("maps")
+    if not isinstance(maps, dict) or len(maps) != 1:
+        raise ValueError("Use a single unbound root for a proposal")
+    root = maps[d["root"]]
+    if root.get("op") != "unknown" or len(root["in"]) != 1 or not 2 <= len(root["out"]) <= 12:
+        raise ValueError("Use one unknown operation with 1 input and 2–12 outputs in Studio")
+    if "contract" in d or "resolution" in d.get("meta", {}):
+        raise ValueError("Open an uncompiled intent without a coverage contract")
+    if len(d["vectors"]) > 13 or len(d.get("constraints", [])) > 64 or len(d.get("factors", {})) > 32:
+        raise ValueError("Use at most 13 vectors, 64 constraints and 32 factors in Studio")
+    spec = core.loads(source)
+    budget = spec["requirements"].get("budget", 4096)
+    if type(budget) is not int or not 1 <= budget <= 4096:
+        raise ValueError("Use a proposal budget of 1–4096 in Studio")
+    try:
+        result = propose(spec)
+    except core.Unknown as exc:
+        raise ValueError(str(exc)) from exc
+    design_record = result.pop("design", None)
+    if design_record is not None:
+        # Keep exactly the bytes a CLI reader needs, never roundtrip through JS numbers.
+        result["design_json"] = core.dumps(design_record)
+        layout = design_record["views"]["layout"]["payload"]
+        result["layout"] = {k: layout[k] for k in ("dimensions", "parts", "routes")}
+    return _language_result(dict(result, kind="proposal", manufacturing_released=False))
 
 
 def _generate(raw):
@@ -202,7 +301,8 @@ class _Handler(BaseHTTPRequestHandler):
         self._json(403, error="Cross-origin access disabled")
 
     def do_POST(self):
-        if self.path != "/api/design":
+        if self.path not in ("/api/design", "/api/language", "/api/language/example",
+                             "/api/language/requirements", "/api/language/propose"):
             return self._json(404, error="Unknown route")
         if not self._allowed(post=True):
             return self._json(403, error="Use this Studio tab or reload the page")
@@ -228,6 +328,21 @@ class _Handler(BaseHTTPRequestHandler):
         if not self.server.busy.acquire(blocking=False):
             return self._json(429, error="Studio is already generating a design")
         try:
+            if self.path in ("/api/language/example", "/api/language/requirements"):
+                if body.strip() != b"{}":
+                    return self._json(400, error="Use {} to load the built-in example")
+                if self.path == "/api/language/requirements":
+                    from architecture.examples import read_example
+                    example = read_example("requirements-399.json")
+                else:
+                    example = files("components").joinpath("splitter-556.json").read_bytes()
+                return self._reply(200, example)
+            if self.path in ("/api/language", "/api/language/propose"):
+                try:
+                    process = _language_preview if self.path == "/api/language" else _language_propose
+                    return self._reply(200, process(body))
+                except (KeyError, AttributeError, IndexError):
+                    return self._json(400, error="Invalid graph or missing field in Language input")
             raw = _brief(body)
             html, package, selected = _generate(raw)
             url = self.server.remember(html, package)

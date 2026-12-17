@@ -1,10 +1,51 @@
-# 工具链结构 / Toolchain architecture
+# HKSOP Harness 3 · 从需求到可复算设计
 
-2.0 独立入口为 [harness.py](../harness.py) 或安装后的 hksop 命令。Studio 与 CLI 共用 [src/hksop](../src/hksop) 的需求解析、求解、复算和交付逻辑。光图与详细排板器同时供独立入口和插件使用。公开 Core 的代码版本与目录摘要由 [core-lock.json](../src/hksop/core-lock.json) 固定，普通设计不加载外部目录。见[使用流程](design-workflow.md)。
+**唯一的设计目标**是寻找映射 F，使输出满足 Vout = F(Vin) 和约束 C。用户可把已确定的拓扑、型号、间距和方向直接写成约束，其余决策留给 AI。在 [Language 0.7](../language/HKSOP-0.7.md) 里描述端口、物理量、控制量、扰动、关联和验收条件。[Library](../components/README.md) 提供可追溯的器件记录。Harness 提供计算、搜索、检查和交付工具。AI 在调用端运行。
 
-实验要求先进入 OpticalGraph。模拟器传播功率、琼斯偏振、频移和高斯光束，区分错误和待实测条件。带 ERROR 的追迹不能进入排板。主线保持光路原理、二维排板、三维与制造三个阶段；定制件是按缺件需求触发的支线，登记后回到排板复验。四个插件独立加载、独立安装，通过冻结文件交接，不共享跨插件进程或隐含上下文。
+## 设计循环
 
-The main line remains Optical Graph → Board Layout → 3D & Manufacture. Custom CAD is an on-demand branch that returns to layout verification after intake. Four independently installable plugins exchange frozen files; no plugin imports another plugin or depends on a shared host process.
+1. 把每个截面写成矢量。区分光纤内和耦合前功率、工程约束和假设。初始图可以只有一个 `op: unknown`。没有提供的规格应标成待定。
+2. 用 `api query` 按分量查操作，`api select` 按波长和过滤条件查器件。AI 可以写全新的复合映射，展开未知节点、共享实物控制量或尝试不同连接。无需修改搜索器的 Python 代码。
+3. 用 `api search` 探索有限规则集合，或使用 `api replace`、`api merge` 逐步编辑。对已支持的被动多路分光约束可以用 `api propose` 自动生成子图、波片角、光阱、候选器件和布局。AI 负责提出未覆盖的物理结构和规则。搜索仅能比较已提供的备选。
+4. 对候选编译和正向追迹，反向求可行设定，再核对各项约束。将自由度、噪声贡献和冲突回传给 AI。功率达标和功率可独立调节是两个单独条件。
+5. 把端口方位、路径、实际传播距离和器件包络交给布局器。改动位置会改变光程，重新计算光学结果和误差。在同一修订上记录器件候选、空间校核和工程资料。
+6. 若缺少真实参数或验证器，结果保留 `unknown`。AI 可调整子图或补入有来源的数据。只有对应的物理与工程条件都得到证明，才能把设计作为搭建依据。
+
+## 程序接口
+
+`python3 harness.py` 和安装后的 `hksop` 使用同一入口。命令 `api ACTION request.json` 对应 `architecture.api.perform(ACTION, request)`，默认输出 JSON。使用 `-o` 保存到新文件。下面的键名可直接用于请求。
+
+| 操作 | 输入与回执 |
+| --- | --- |
+| `query`、`select` | 前者例如 `{"field":"da","wavelength_nm":399}`。后者例如 `{"kind":"mirror","wavelength_nm":399,"filters":{"diameter_mm":25.4}}`。筛选记录含厂家链接 |
+| `create` | `document` 和可选的 `requirements` 生成 [HKSOP-Design/1](design-db.md)。用 `design` 字段传回整条记录 |
+| `replace`、`merge`、`rollback` | 分别给出 `map_id, subdocument`、`ids, name`、`rev`。并发编辑传 `expected_rev`。局部替换通过 `bindings` 共享因素。合并建立组合边界，实际共用器件需要新的等效子图并复核 |
+| `search` | `document, rules`，可选 `budget`。返回选择路径、失败原因和可行见证。见[新拓扑](rewrite.md) |
+| `inspect` | `design` 加可选的 `models, catalogs, standards, targets`，返回同一版本的编译和诊断结果 |
+| `layout` | [二维搜索](placement.md)处理有界的位置、端口、角度和距离选择。返回碰撞、缺口或可行的二维坐标 |
+| `propose` | [一分多需求](synthesis.md)输入 `document, requirements`。输出名义解、失败尝试、角度、控制秩、功率去向和工程未决状态 |
+| `backend` | 把可表示的 `design` 送给 [OpticalGraph](backend.md) 重新追迹。超出可翻译子集的条件会标记待核实 |
+
+## 可复算的工程记录
+
+[设计数据库](design-db.md)以文档和原始需求计算修订号。修改图后旧版派生结果立即失效。案例、模型和标准分别存放，只有显式选择的模型、器件实例和规范才能进入编译。用 `language/standards` 中的规则时需核对其适用范围。[物理模型](models.md)给出 Stokes、近轴传播、频移和功率的约定。
+
+```sh
+python3 harness.py check examples/locked-mirror.json
+python3 harness.py trace examples/locked-mirror.json
+python3 harness.py solve components/steering.json --model ray1@2 --components components/steering-components.json
+python3 harness.py api search examples/novel-rewrite.json -o found.json
+python3 harness.py issue found.json -o review-found
+python3 harness.py verify review-found
+```
+
+`diagnose` 分开报告当前工作点、共同设定、联合秩和噪声区间。仿射模型支持同一设定下的稳健检查。[非线性分析](analysis.md)只在工作点做局部计算。预算用尽和不支持的算子不能推出全局无解。命令成功仅说明完成了该操作，应查看返回的状态和范围。审阅包的哈希用于检测更改，不认证作者身份。
+
+[导入工具](migrate.md)可逆保留旧项目。对 `workspace ROOT -o imported` 的结果执行 `screen imported -o candidates.json` 可以逐个追迹节点筛选 LBTEK、追溯空缺原因并保留 Kungshu 原件标识。未获证实的近邻中心波长仅供询价。目录记录不能替代实物通光和装配检验。
+
+## 现有工程入口
+
+旧式光路简报继续由 OpticalGraph 生成候选。新流程用 0.7 模型对所选衍射级次的功率、波长和频移做交叉检查，输出 `design.json`、`optical.hksop.json` 和 `components.json`，连同几何、追迹和选型一起回放。任意 0.7 表达式图并不天然具有实体几何。三维和制造流程只接受具备相应装配资料的工程。见[现有工具使用说明](design-workflow.md)。
 
 ## 单源与独立安装 / Authoring and distribution
 

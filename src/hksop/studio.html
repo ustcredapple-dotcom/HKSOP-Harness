@@ -61,17 +61,55 @@ summary{cursor:pointer}summary:hover{color:var(--teal)}
 #viewer{height:90dvh;min-height:610px}.submit{position:sticky;bottom:0;box-shadow:0 -8px 12px #233a4a08}
 header{padding:12px}.panel{overflow:clip}header button{font-size:12px;padding:7px 9px}
 section,details{padding:13px}.toolbar{padding:10px}.br{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.78fr) minmax(0,1fr) 22px}}
+#workspace{display:flex;gap:2px;padding:3px;border-radius:9px;background:#081f2e}
+#workspace button{border:0;border-radius:6px;line-height:1.25;padding:7px 11px;color:#c5d6df}
+#workspace button[aria-pressed=true]{background:#d6faf2;color:#004d46;font-weight:600}
+#languagePanel{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+#document07{flex:1;min-height:300px;height:52dvh;padding:16px 18px;background:#f7fafb;border:0;border-radius:0;resize:none;tab-size:2;line-height:1.6}
+#document07:focus{outline-offset:-3px}
+#pointTable{overflow:auto;flex:1;min-height:0}
+#pointTable table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+#pointTable th,#pointTable td{text-align:right;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+#pointTable th{font-weight:600;background:var(--tint);font-size:13px}
+#pointTable thead th{position:sticky;top:0}
+#pointTable th:first-child,#pointTable td:first-child{text-align:left}
+#pointTable tbody th{background:white;color:var(--teal)}
+#pointTable tr:hover td{background:#f9fbfc}
+#pointError{margin:14px;padding:12px;border-radius:6px;background:#fff1eb;color:#913b29;overflow-wrap:anywhere;white-space:pre-wrap}
+#pointState{color:var(--teal);font-weight:600}
+#pointBlank{padding:32px 18px;text-align:center}
+#pointNote,#proposalNote{padding:14px 16px;background:var(--tint)}
+#languagePanel .toolbar{gap:10px}
+#languagePanel h2{font-size:14px}
+#pointTable .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:15px}
+.metrics strong{display:block;font-size:18px;font-variant-numeric:tabular-nums;color:var(--teal);overflow-wrap:anywhere}
+#pointTable .proposalNote{background:#fff6df;padding:10px 14px;color:#775416;overflow-wrap:anywhere}
+#pointTable .proposalNote p{color:inherit}
+#pointTable .proposalNote p+p{margin-top:3px}
+#pointTable .portMeter{width:80px;vertical-align:middle;margin-right:9px;accent-color:var(--teal)}
+#pointTable .layout07{width:100%;max-height:300px;display:block;background:#f7fafb}
+#pointTable details{padding:10px 14px}
+#pointTable summary{font-size:13px}
+#pointTable details[open] summary{margin-bottom:10px}
+#pointState.pending{color:#975d0a}
+@media(max-width:540px){#pointTable .metrics{gap:7px;padding:12px}.metrics strong{font-size:15px}#pointTable .portMeter{display:none}}
+@media(max-width:979px){#languagePanel{grid-template-columns:minmax(0,1fr)}#document07{flex:none}#pointTable{max-height:68dvh}}
 </style></head>
 <body>
 <header><div class="actions"><h1><b>HKSOP</b> <span>Studio</span></h1><span class="local" data-en="Local only">仅本机运行</span></div>
 <div class="actions">
+<div id="workspace" role="group" aria-label="Studio">
+<button id="briefTab" aria-controls="briefPanel" aria-pressed="true" data-en="Design">光路设计</button>
+<button id="languageTab" aria-controls="languagePanel" aria-pressed="false">Language 0.7</button>
+</div>
+<div class="actions" id="briefTools">
 <button id="example" data-en="399 nm example">399 nm 示例</button>
 <button id="import" data-en="Import JSON">导入 JSON</button>
 <input id="file" type="file" accept=".json,application/json" hidden>
-<button id="export" data-en="Export JSON">导出 JSON</button>
+<button id="export" data-en="Export JSON">导出 JSON</button></div>
 <button id="lang">English</button>
 </div></header>
-<main>
+<main id="briefPanel">
 <form class="panel" id="editor" autocomplete="off">
 <div class="fields">
 <section>
@@ -128,6 +166,27 @@ section,details{padding:13px}.toolbar{padding:10px}.br{grid-template-columns:min
 <div id="empty" data-en="Your interactive review will appear here.">此处显示交互式审阅报告。</div>
 <iframe title="HKSOP review" id="preview" sandbox="allow-scripts" hidden></iframe>
 </div></main>
+<main id="languagePanel" hidden>
+<div class="panel">
+<div class="toolbar"><div><h2><label for="document07" class="title"><span>0.7</span><span data-en="Graph or requirements · JSON">光路或需求 · JSON</span></label></h2></div>
+<div class="actions"><button id="load556" data-en="556 nm · Graph">556 nm · 一分三</button>
+<button id="load399" data-en="399 nm · Requirements">399 nm · 需求</button></div></div>
+<textarea id="document07" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+<div class="toolbar">
+<p data-en="Edit the JSON and press Ctrl + Enter to run.">修改 JSON 后，按 Ctrl + Enter 运行。</p>
+<button id="compute07" class="primary">计算光路</button>
+</div></div>
+<div class="panel" id="pointResults">
+<div class="toolbar"><div><h2 id="pointTitle">出射端口</h2>
+<p id="pointState" role="status"></p></div>
+<button id="compiled07" hidden data-en="Download compiled graph">下载编译图</button>
+<button id="design07" hidden data-en="Download design JSON">下载设计记录</button></div>
+<div id="pointError" role="alert" hidden></div>
+<div id="pointTable"></div>
+<p id="pointBlank" data-en="Load an example or paste a bench@1 graph or a document and requirements pair.">可载入示例，或粘贴 bench@1 光路图或含 document 和 requirements 的需求。</p>
+<p id="proposalNote" hidden data-en="Ideal P-polarized CW illumination. Rank describes local power control only. Coupling, apertures, stability and mechanical fit need verification. No manufacturing release.">假定理想 P 偏振连续光。秩仅反映工作点附近的功率控制能力。耦合、通光口径、稳定性和机械适配待核验。未放行加工。</p>
+<p id="pointNote" data-en="At the current settings only. This preview does not verify tolerance ranges, physical alignment or manufacturing readiness.">只计算当前设定。未验证容差范围、实际装调或加工条件。</p>
+</div></main>
 <script nonce="@@NONCE@@">
 'use strict';
 const token="@@TOKEN@@", sample=@@EXAMPLE@@;
@@ -163,7 +222,7 @@ function translate(){
    if(!node.dataset.zh)node.dataset.zh=node.textContent;
    node.textContent=t(node.dataset.zh,node.dataset.en);
  });
- $('lang').textContent=t('English','中文');status(state);renumber();
+ $('lang').textContent=t('English','中文');status(state);renumber();renderPoint();
 }
 function renumber(){
  const rows=Array.from($('arms').children);
@@ -270,7 +329,10 @@ async function generate(scroll){
    $('open').hidden=$('download').hidden=$('preview').hidden=false;$('empty').hidden=true;
    status('ok');
  }catch(err){if(submitted===version)error(err.message);}
- finally{busy=false;$('generate').disabled=false;}
+ finally{
+   busy=false;$('generate').disabled=false;
+   if(!$('languagePanel').hidden&&!source07.value&&!pointBusy)calculate07(true);
+ }
 }
 editor.onsubmit=e=>{e.preventDefault();generate(true);};
 editor.addEventListener('invalid',e=>{const details=e.target.closest('details');if(details)details.open=true;},true);
@@ -296,6 +358,202 @@ $('export').onclick=()=>{
    link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
  }catch(err){error(err.message);}
 };
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();generate(true);}});
+const source07=$('document07');
+let revision07=0, point=null, pointBusy=false, pointMessage='', edited07=false;
+function proposalInput(){
+ try{
+   const data=JSON.parse(source07.value);
+   return !!data&&typeof data==='object'&&('requirements' in data||'document' in data);
+ }catch{return false;}
+}
+function renderPoint(){
+ const pane=$('pointTable');
+ pane.replaceChildren();
+ const proposal=point?point.kind==='proposal':proposalInput();
+ $('compute07').textContent=proposal?t('生成候选','Propose design'):t('计算光路','Evaluate graph');
+ $('pointTitle').textContent=proposal?t('光路候选','Optical proposal'):t('出射端口','Output ports');
+ $('compiled07').hidden=!point||proposal;
+ $('design07').hidden=!point?.design_json;
+ $('pointNote').hidden=proposal;
+ $('proposalNote').hidden=!proposal;
+ $('pointState').className=point&&proposal?'pending':'';
+ $('pointBlank').hidden=!!point||!!pointMessage||pointBusy;
+ $('pointError').hidden=!pointMessage;
+ $('pointError').textContent=pointMessage;
+ $('pointState').textContent=pointBusy?t('计算中…','Processing…'):pointMessage?t('请检查输入','Check the input'):
+    !point?t('等待计算','Ready to evaluate'):proposal?
+    (point.nominal==='pass'?t('标称通过 · 实物待验证','Nominal pass · Physical review pending'):
+     point.state==='fail'?t('功率约束冲突','Infeasible power bounds'):t('未找到可用候选','No candidate found')):
+    point.inside_domain_and_windows?
+    t('当前工作点 · '+Object.keys(point.outputs).length+' 个端口','Working point · '+Object.keys(point.outputs).length+' ports'):
+    t('当前设定超出物理域或定位窗口','Outside the physical domain or positioning windows');
+ if(!point)return;
+ function row(parent,header,values){
+   const tr=parent.insertRow();
+   for(const [i,v] of values.entries()){
+     const th=header||i===0,cell=document.createElement(th?'th':'td');
+     if(th)cell.scope=header?'col':'row';
+     if(v instanceof Node)cell.append(v);else cell.textContent=v;
+     tr.append(cell);
+   }
+ }
+ function num(x){
+   if(x==null)return '—';
+   x=scalar07(x);
+   return typeof x==='number'?Number(x.toPrecision(9)).toString():String(x);
+ }
+ if(proposal){renderProposal(pane,row,num);return;}
+ const ports=Object.entries(point.outputs), units=point.compiled.units;
+ const names=[...new Set(ports.flatMap(([,v])=>Object.keys(v)))];
+ const table=document.createElement('table');
+ row(table.createTHead(),true,[t('分量','Field'),t('单位','Unit'),...ports.map(([id])=>id)]);
+ const body=table.createTBody();
+ for(const k of names)row(body,false,[k,units[k]?.unit||units[k]||'—',...ports.map(([,v])=>num(v[k]))]);
+ pane.append(table);
+ if(point.comparisons.length){
+   const checks=document.createElement('table');
+   row(checks.createTHead(),true,[t('条件','Condition'),t('差值','Residual'),t('当前满足','Met now')]);
+   const rows=checks.createTBody();
+   point.comparisons.forEach((c,i)=>row(rows,false,[(i+1)+' · '+c.use,c.residual===null?'—':num(c.residual),c.satisfied?t('是','Yes'):t('否','No')]));
+   pane.append(checks);
+ }
+}
+function scalar07(x){return x&&Array.isArray(x.$q)?x.$q[0]/x.$q[1]:x;}
+function layout07(parent,layout){
+ const [width,height]=layout.dimensions.map(scalar07), pad=Math.max(width,height)/60;
+ const ns='http://www.w3.org/2000/svg';
+ function add(root,name,attrs,text){
+   const el=document.createElementNS(ns,name);
+   for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+   if(text!=null)el.textContent=text;
+   root.append(el);return el;
+ }
+ const svg=add(parent,'svg',{class:'layout07',viewBox:[-pad,-pad,width+2*pad,height+2*pad].join(' '),role:'img',
+                            'aria-label':t('二维候选布局，单位毫米','Proposed planar layout in millimetres')});
+ add(svg,'rect',{width,height,fill:'white',stroke:'#aec1c8','stroke-width':1});
+ for(const edge of layout.routes){
+   const points=edge.points_mm.map(([x,y])=>[scalar07(x),height-scalar07(y)].join(',')).join(' ');
+   add(svg,'polyline',{points,fill:'none',stroke:'#6755b3','stroke-width':2});
+ }
+ const colors={hwp:'#ffe7ab',pbs:'#cae9ff',mirror:'#c5efde',gate:'#e6ddff',dump:'#ffd9ca',source:'#ffd9ca',coupler:'#c9f3e9'};
+ for(const part of layout.parts){
+   const [x,y]=part.center_mm.map(scalar07),[w,h]=part.size_mm.map(scalar07);
+   const rect=add(svg,'rect',{x:x-w/2,y:height-y-h/2,width:w,height:h,rx:2,fill:colors[part.kind]||'#eef5f5',stroke:'#426277','stroke-width':.8});
+   add(rect,'title',{},part.id+' · '+x+', '+y+' mm');
+   add(svg,'text',{x,y:height-y,'text-anchor':'middle','dominant-baseline':'central',fill:'#112f40',
+                   'font-size':Math.min(11,h*.65,w*1.45/part.id.length)},part.id);
+ }
+}
+function renderProposal(pane,row,num){
+ function tag(parent,name,text,cls){
+   const node=document.createElement(name);
+   if(text!=null)node.textContent=text;
+   if(cls)node.className=cls;
+   parent.append(node);return node;
+ }
+ function table(headers){
+   const el=tag(pane,'table');row(el.createTHead(),true,headers);
+   return el.createTBody();
+ }
+ if(!point.design_json){
+   const why=tag(pane,'div',null,'proposalNote');
+   const issues=new Set((point.trials||[]).flatMap(a=>a.issues||[]));
+   if(point.reason==='passive_power_bound'){
+     tag(why,'p',t('所需最低功率合计 ','Total minimum ')+num(point.required_mw)+' mW · '+t('可用 ','Available ')+num(point.available_mw)+' mW');
+   }else if(point.reason==='contradictory_power_bounds'){
+     tag(why,'p',point.port+' · '+t('最低 ','Minimum ')+num(point.lower_mw)+' mW > '+t('最高 ','Maximum ')+num(point.upper_mw)+' mW');
+   }else tag(why,'p',t('请核对板面、间距、独立控制与功率范围。','Review board size, spacing, independent controls and power bounds.'));
+   for(const issue of issues)tag(why,'p',issue);
+   return;
+ }
+ const ports=Object.entries(point.output_mw), b=point.power_balance;
+ const metrics=tag(pane,'div',null,'metrics');
+ function metric(label,value){
+   const item=tag(metrics,'div');tag(item,'small',label);tag(item,'strong',value);
+ }
+ metric(t('输入功率','Input power'),num(b.input_mw)+' mW');
+ metric(t('总出纤功率','Fiber output'),num(b.output_total_mw)+' mW');
+ metric(t('功率控制秩','Power control rank'),num(point.rank)+' / '+ports.length);
+ const output=table([t('端口','Port'),t('标称出纤 / mW','Nominal / mW'),t('弃光 / mW','Dump / mW'),t('所需耦合率','Required η')]);
+ for(const [id,power] of ports){
+   const amount=document.createElement('span'), meter=tag(amount,'meter',null,'portMeter');
+   meter.min=0;meter.max=scalar07(b.input_mw);meter.value=scalar07(power);
+   meter.setAttribute('aria-label',id+' / mW');amount.append(num(power));
+   const eta=scalar07(point.min_required_eta[id]);
+   row(output,false,[id,amount,num(b.dump_mw[id]),eta==null?'—':num(100*eta)+'%']);
+ }
+ const note=tag(pane,'div',null,'proposalNote');
+ tag(note,'p',t('假设入射效率 ','Assumed launch η ')+num(100*scalar07(point.assumed_input_eta))+'% · '+
+     t('出纤耦合率 ','Fiber η ')+num(100*scalar07(point.assumed_coupling_eta))+'%');
+ tag(note,'p',t('未匹配型号 ','Unmatched parts ')+(point.unresolved.length?point.unresolved.join(', '):t('无，选型待复核','None · Selection pending review')));
+ const entries=Object.entries(point.angles_deg);
+ const angles=table([t('半波片','HWP'),t('快轴角 / °','Fast axis / °'),t('半波片','HWP'),t('快轴角 / °','Fast axis / °')]);
+ for(let i=0;i<entries.length;i+=2){
+   const [key,value]=entries[i], [key2,value2]=entries[i+1]||['—',null];
+   row(angles,false,[key,num(value),key2,num(value2)]);
+ }
+ const drawing=tag(pane,'details');drawing.open=true;
+ tag(drawing,'summary',t('二维布局 · 参考包络','2D layout · Reference envelopes')+' · '+point.layout.dimensions.map(num).join(' × ')+' mm');
+ layout07(drawing,point.layout);
+}
+function invalidate07(){
+ revision07++;edited07=true;point=null;pointMessage='';renderPoint();
+}
+async function calculate07(example=false){
+ if(pointBusy)return;
+ const revision=revision07;
+ point=null;pointMessage='';pointBusy=true;
+ $('compute07').disabled=$('load556').disabled=$('load399').disabled=true;
+ renderPoint();
+ async function send(path,body){
+   const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-HKSOP-Token':token},
+     body,credentials:'omit'});
+   if(!response.ok)throw Error((await response.json()).error||String(response.status));
+   return response;
+ }
+ try{
+   if(example){
+     const path=example===399?'/api/language/requirements':'/api/language/example';
+     const text=await (await send(path,'{}')).text();
+     if(revision!==revision07)return;
+     source07.value=text;edited07=false;renderPoint();
+   }
+   if(new Blob([source07.value]).size>65536)throw Error(t('输入上限为 64 KiB。','Input exceeds 64 KiB.'));
+   const path=proposalInput()?'/api/language/propose':'/api/language';
+   const result=await (await send(path,source07.value)).json();
+   if(revision===revision07)point=result;
+ }catch(err){if(revision===revision07)pointMessage=err.message;}
+ finally{
+   pointBusy=false;$('compute07').disabled=$('load556').disabled=$('load399').disabled=false;renderPoint();
+ }
+}
+function workspace(native){
+ $('briefPanel').hidden=$('briefTools').hidden=native;
+ $('languagePanel').hidden=!native;
+ $('languageTab').setAttribute('aria-pressed',String(native));
+ $('briefTab').setAttribute('aria-pressed',String(!native));
+ if(native&&!source07.value&&!pointBusy&&!busy)calculate07(true);
+}
+$('briefTab').onclick=()=>workspace(false);
+$('languageTab').onclick=()=>workspace(true);
+source07.oninput=invalidate07;
+$('compute07').onclick=()=>calculate07();
+for(const nm of [556,399])$('load'+nm).onclick=()=>{
+ if(!edited07||!source07.value||confirm(t('用示例替换当前编辑内容？','Replace your edits with the example?')))calculate07(nm);
+};
+function download07(text,name){
+ if(!text)return;
+ const url=URL.createObjectURL(new Blob([text+'\n'],{type:'application/json'}));
+ const link=document.createElement('a');link.href=url;link.download=name;document.body.append(link);
+ link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+$('compiled07').onclick=()=>download07(point?.compiled_json,'HKSOP-compiled-0.7.json');
+$('design07').onclick=()=>download07(point?.design_json,'HKSOP-design.json');
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){
+   e.preventDefault();
+   if($('languagePanel').hidden)generate(true);else calculate07();
+ }
+});
 load(sample);translate();generate(false);
 </script></body></html>

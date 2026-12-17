@@ -102,14 +102,14 @@ def covers(cjk_font, cjk_index, schematic_font):
             return x-start
         text('HARNESS  /  v'+version,57,143,12,800,'#47636D',1)
         if lang=='zh':
-            for n,line in enumerate(['从功率和频移目标','设计五路光路']):text(line,54,232+n*58,46,800)
-            text('在本机复现 399 nm 示例，查看三路双程和两路单程 AOM。',57,341,16,400,'#47636D')
-            text('一个仓库即可离线追迹、排板和复算。',57,368,16,400,'#47636D')
+            for n,line in enumerate(['给定输入、输出与约束','搜索可行光路']):text(line,54,232+n*58,46,800)
+            text('从未知映射出发，比较不同的分光与调节方案。',57,341,16,400,'#47636D')
+            text('在本机复算光路，检查锁定误差与器件条件。',57,368,16,400,'#47636D')
             labels=['01 光路追迹','02 参考排板','定制支线','03 实模核验']
         else:
-            for n,line in enumerate(['Design five beam paths','from power and','frequency targets.']):text(line,54,208+n*47,41,800)
-            text('Try three double-pass and two single-pass AOM branches at 399 nm.',57,347,15,400,'#47636D')
-            text('Trace, lay out and replay the design offline from one repository.',57,372,15,400,'#47636D')
+            for n,line in enumerate(['Design optical paths','from input and output','requirements.']):text(line,54,208+n*47,41,800)
+            text('Compare candidate topologies and independent controls.',57,347,15,400,'#47636D')
+            text('Trace the beam, check tolerances and replay each design offline.',57,372,15,400,'#47636D')
             labels=['01 Optics','02 Layout','Custom CAD','03 3D checks']
         rect(56,398,357,45,'#152C36',None,5)
         text('>',71,426,19,800,'#66DB92')

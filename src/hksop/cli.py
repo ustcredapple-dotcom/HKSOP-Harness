@@ -53,7 +53,12 @@ def parser():
 
 
 def main(argv=None):
+    from architecture.commands import dispatch, COMMANDS
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in COMMANDS:
+        return dispatch(argv)
     p = parser()
+    p.epilog = "HKSOP/0.7  ·  " + "  ".join(sorted(COMMANDS)) + "  (use COMMAND --help)"
     args = p.parse_args(argv)
     try:
         if args.command == "doctor":
@@ -72,6 +77,8 @@ def main(argv=None):
 
             serve(port=args.port, open_browser=not args.no_browser)
         elif args.command == "verify":
+            if any((args.folder / n).is_file() for n in ("language-manifest.json","views.json")):
+                return dispatch(["replay", str(args.folder)])
             total = verify(args.folder)
             print(f"Verified {total} files and replayed design. Manufacturing not released.")
         elif args.command == "setup-core":
@@ -80,6 +87,31 @@ def main(argv=None):
             prepare(args.path)
         elif args.command == "design":
             raw = read_input(args.input) if args.input else parse_request(args.request)
+            if "document" in raw or raw.get("format") == "HKSOP-Design/1":
+                if args.cad or args.native:
+                    raise ValueError("Use a routed and fully dimensioned project for CAD or Core")
+                from architecture.commands import read
+                from architecture.api import perform
+                from architecture.issue import issue, verify_issue
+                from architecture.pipeline import core
+
+                request = read(args.input)
+                if raw.get("format") == "HKSOP-Design/1":
+                    result, db = {}, request
+                else:
+                    result = perform("search" if "rules" in request else "propose", request)
+                    db = result.pop("selected", None) or result.pop("design", None)
+                if not db:
+                    print(core.dumps(result))
+                    return 1 if result.get("state") == "fail" else 3
+                issue(db, args.output)
+                result["replay"] = verify_issue(args.output)
+                print(core.dumps(result))
+                return 0 if result["replay"]["verified"] else 3
+            if raw.get("format") == "HKSOP/0.7":
+                if args.cad or args.native:
+                    raise ValueError("A native expression graph alone does not specify board geometry")
+                return dispatch(["review", str(args.input), "-o", str(args.output)])
             package = design(raw)
             entry = save(args.output, raw, package, args.cad, args.native)
             project, _, report, _ = package

@@ -107,6 +107,15 @@ def design(raw, inventory=None):
             )
             trials.append(dict(name=name, valid=False, reason=reason))
             continue
+        if "branches" in raw:
+            from architecture.budget import inspect_budget
+
+            _, _, _, comparisons = inspect_budget(initial, goals)
+            rejected = next((r for r in comparisons if not r["passed"]), None)
+            if rejected:
+                trials.append(dict(name=name, valid=False, reason=(
+                    f"{rejected['name']}: {rejected['actual']} vs {rejected['expected']}")))
+                continue
         pitch = spec.get("pitch_mm", 25)
         if pitch not in (12.5, 25):
             raise ValueError("Choose 12.5 or 25 mm pitch")

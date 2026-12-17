@@ -1,0 +1,160 @@
+{
+  "format": "HKSOP/0.7",
+  "id": "visibleSplitter",
+  "mode": "candidate",
+  "root": "System",
+  "vectors": {
+    "I": {
+      "v": {
+        "lambda": 556,
+        "power": 30,
+        "s1": 30,
+        "s2": 0,
+        "s3": 0
+      }
+    },
+    "P": {},
+    "T": {},
+    "A": {},
+    "Q": {},
+    "B": {},
+    "C": {}
+  },
+  "maps": {
+    "System": {
+      "op": "group",
+      "in": [
+        "I"
+      ],
+      "out": [
+        "A",
+        "B",
+        "C"
+      ],
+      "children": [
+        "W1",
+        "S1",
+        "W2",
+        "S2"
+      ]
+    },
+    "W1": {
+      "op": "bench_hwp",
+      "in": [
+        "I"
+      ],
+      "out": [
+        "P"
+      ],
+      "hardware": "SAHWP25-325-1200-M/W1",
+      "params": {
+        "fields": [
+          "lambda",
+          "power",
+          "s1",
+          "s2",
+          "s3"
+        ],
+        "axis": "@a"
+      }
+    },
+    "S1": {
+      "op": "bench_pbs",
+      "in": [
+        "P"
+      ],
+      "out": [
+        "T",
+        "A"
+      ],
+      "hardware": "PBS24-556/S1",
+      "params": {
+        "fields": [
+          "lambda",
+          "power",
+          "s1",
+          "s2",
+          "s3"
+        ]
+      }
+    },
+    "W2": {
+      "op": "bench_hwp",
+      "in": [
+        "T"
+      ],
+      "out": [
+        "Q"
+      ],
+      "hardware": "SAHWP25-325-1200-M/W2",
+      "params": {
+        "fields": [
+          "lambda",
+          "power",
+          "s1",
+          "s2",
+          "s3"
+        ],
+        "axis": "@b"
+      }
+    },
+    "S2": {
+      "op": "bench_pbs",
+      "in": [
+        "Q"
+      ],
+      "out": [
+        "B",
+        "C"
+      ],
+      "hardware": "PBS24-556/S2",
+      "params": {
+        "fields": [
+          "lambda",
+          "power",
+          "s1",
+          "s2",
+          "s3"
+        ]
+      }
+    }
+  },
+  "factors": {
+    "a": {
+      "unit": "deg",
+      "role": "fixed",
+      "value": 17.632194841377327
+    },
+    "b": {
+      "unit": "deg",
+      "role": "fixed",
+      "value": 22.5
+    }
+  },
+  "constraints": [
+    {
+      "use": "accept",
+      "lhs": "A.power",
+      "cmp": "==",
+      "rhs": 10,
+      "tol": 0.001
+    },
+    {
+      "use": "accept",
+      "lhs": "B.power",
+      "cmp": "==",
+      "rhs": 10,
+      "tol": 0.001
+    },
+    {
+      "use": "accept",
+      "lhs": "C.power",
+      "cmp": "==",
+      "rhs": 10,
+      "tol": 0.001
+    }
+  ],
+  "meta": {
+    "scope": "Ideal design at 556 nm. Nominal axes from P. T first, R second. Transmission losses, mechanical fit and coupling not measured."
+  }
+}

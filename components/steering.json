@@ -1,0 +1,26 @@
+{
+  "format": "HKSOP/0.7",
+  "id": "steer399",
+  "mode": "candidate",
+  "root": "arm",
+  "meta": {
+    "wavelength_nm": 399,
+    "mirror": "BDM1-UVA",
+    "mount": "LOUC1-DR",
+    "proxy_sku": "MT-AM1S5",
+    "scope": "One transverse plane at nominal alignment. No motor, lock or power guarantee."
+  },
+  "vectors": {
+    "I": {"v": {"dx": 0, "da": 0}},
+    "P": {},
+    "O": {}
+  },
+  "maps": {
+    "arm": {"op": "group", "in": ["I"], "out": ["O"], "children": ["M", "D"]},
+    "M": {"op": "mirror", "in": ["I"], "out": ["P"]},
+    "D": {"op": "space", "in": ["P"], "out": ["O"], "params": {"length": 100}}
+  },
+  "constraints": [
+    {"use": "target", "lhs": "O.dx", "cmp": "==", "rhs": 2}
+  ]
+}

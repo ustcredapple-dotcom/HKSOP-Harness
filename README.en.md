@@ -2,7 +2,18 @@
 
 [简体中文](README.md) · [Showcase](https://ustcredapple-dotcom.github.io/HKSOP-Harness/?lang=en) · [Input and output](docs/design-workflow.md) · [Terms](LICENSE)
 
-Design and review a laser distribution network from a single input. The standalone path needs **Python 3.11 or later**. It runs offline with the Python standard library. No account, API key, external catalog or agent is necessary.
+**Harness 3 uses HKSOP Language 0.7 to represent inputs, output goals and constraints.** An AI client can propose decompositions of an unknown mapping. The offline engines compare candidates, solve parameters, evaluate tolerances and return structured evidence. Python 3.11+ is sufficient for the core workflow.
+
+[Architecture](docs/architecture.md) · [Components](components/README.md) · [Rewrite search](docs/rewrite.md) · [Revision history](docs/design-db.md)
+
+```sh
+python3 harness.py design examples/requirements-399.json -o results/fiber
+python3 harness.py verify results/fiber
+python3 harness.py design examples/novel-rewrite.json -o results/steer
+python3 harness.py diagnose examples/locked-mirror.json --row head.dx
+```
+
+Open **Language 0.7** in Studio to edit the 399 nm three-output request. Inspect the local power-control rank, board drawing and unknowns. The second request defines a differential steering topology entirely in data. Review `tried` for the failed and successful candidates. Replay confirms reproducibility. Physical performance and manufacturing approval require independent evidence.
 
 ## First design
 

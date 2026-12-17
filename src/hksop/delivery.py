@@ -46,6 +46,10 @@ def save(folder, raw, package, cad=False, native_root=None):
                 content.encode() if isinstance(content, str) else encoded(content)
             )
 
+        from architecture.orchestration import projections
+
+        for name, value in projections(raw, package).items():
+            write(name, value)
         write("input.json", raw)
         write("project.json", project)
         sha = digest(dest / "project.json")
@@ -228,6 +232,18 @@ def verify(root, replay=True):
         project, data, checks, selection = design(
             json.loads((root / "input.json").read_bytes())
         )
+        associated = {"design.json", "optical.hksop.json", "components.json"}
+        if associated.intersection(files):
+            from architecture.orchestration import projections
+            from architecture.database import Design
+
+            if not associated.issubset(files):
+                raise ValueError("Incomplete design database")
+            raw = json.loads((root / "input.json").read_bytes())
+            Design.from_dict(json.loads((root / "design.json").read_bytes()))
+            for name, value in projections(raw, (project, data, checks, selection)).items():
+                if not same_result(json.loads((root / name).read_bytes()), value):
+                    raise ValueError("Design projection differs: " + name)
         # 2.0 review packages predating the fiber options have no secondary shortlist.
         legacy = json.loads((root / "selection.json").read_bytes())
         if legacy.get("format") == "hksop-selection-v2":

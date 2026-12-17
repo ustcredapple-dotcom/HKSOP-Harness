@@ -4,17 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hksop-harness"
-version = "2.0.0"
-description = "Polarization-aware optical graphs, breadboard layouts and four HKSOP design plugins"
+version = "3.0.0"
+description = "HKSOP Language design database, optical synthesis, verification and four engineering plugins"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}
 dependencies = []
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["hksop", "optical_graph", "optical_layout", "language", "language.hksop06", "language.hksop07", "components", "architecture", "hksop_examples"]
+package-dir = {hksop_examples="examples", hksop="src/hksop", optical_graph="src/optical_graph", optical_layout="src/optical_layout"}
 
 [tool.setuptools.package-data]
+components = ["*.json"]
+hksop_examples = ["requirements-399.json", "novel-rewrite.json", "locked-mirror.json"]
+language = ["standards/*.json", "examples/*.json", "components/*.json"]
 optical_layout = ["route-families.json"]
 hksop = ["core-lock.json", "studio.html"]
 

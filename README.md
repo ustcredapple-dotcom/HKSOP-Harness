@@ -2,7 +2,26 @@
 
 [English](README.en.md) · [在线展示](https://ustcredapple-dotcom.github.io/HKSOP-Harness/) · [光学模型](docs/physics.md) · [参数与交付](docs/design-workflow.md) · [使用条款](LICENSE)
 
-用一份设计输入生成光路原理图、实际距离追迹、面包板布局、可旋转的三维审阅页、孔位与器件清单。**第一次使用只需要 Python 3.11 或更高版本。** 核心流程离线运行，不需要账号、API 密钥、AI 客户端或预装元件库。
+**Harness 3 用 HKSOP Language 0.7 描述设计。** 给出输入矢量、输出要求和约束，AI 可以从一个未知映射开始，提出若干分解方式。Harness 计算实际结果，返回不可达的目标、误差来源和未验证条件。核心流程在 Python 3.11+ 离线运行。
+
+[AI 设计接口](docs/architecture.md) · [语言](language/HKSOP-0.7.md) · [器件库](components/README.md) · [递归搜索](docs/rewrite.md) · [设计修订](docs/design-db.md) · [调节与误差](docs/analysis.md)
+
+## 先试两个需求
+
+在仓库根目录运行以下命令，每次交付选择新目录。
+
+```sh
+python3 harness.py design examples/requirements-399.json -o results/fiber
+python3 harness.py verify results/fiber
+python3 harness.py design examples/novel-rewrite.json -o results/steer
+python3 harness.py diagnose examples/locked-mirror.json --row head.dx
+```
+
+- [399 nm 光纤一分三](docs/synthesis.md)的输入只列端口和约束。两级分光只能独立调两个功率分量。加入分支调节和弃光后，工作点的功率控制秩为 3。打开 `results/fiber/board.svg`，对照 `power_balance.json` 与 `bom.csv`。名义通过，实际耦合和稳定性待测。
+- [差动转向](docs/rewrite.md)的两种新子图完全由请求给出。查看第二条设计命令的 `tried`，检查为什么第一种连接无解、第二种得到 4 µrad。可以修改规则、引入新的操作名和表达式，再运行相同的搜索器。
+- [锁定误差](examples/locked-mirror.json)展示工作点达标但验收失败的情况。机械角漂移 ±5 µrad 经反射和 230 mm 传播后产生 ±2.3 µm 偏差，超出 ±0.5 µm。数值是示例输入。
+
+`verify` 检查记录与复算的一致性。判断光路是否合格还须读物理约束、器件缺口和工程回执。所有示例均为审阅版。
 
 ## 从这里开始
 
@@ -15,6 +34,8 @@ python3 harness.py studio
 ```
 
 Windows 可用 `py -3.12 harness.py studio`。浏览器会打开本机页面。若没有自动打开，可访问终端打印的地址。服务只监听本机，按 Ctrl+C 退出。
+
+进入 **Language 0.7** 面板可加载一分三需求，修改目标，查看控制秩和二维布局，下载设计记录。五路移频案例使用另一个面板。
 
 1. 打开 399 nm 五路示例，调整光源、射频范围、支路、功率下限和可用板面。频移填写**最终输出频移**，双程 +160 MHz 对应 +80 MHz 单次频移。
 2. 按「生成设计」，查看筛选结果、每路功率、偏振、频移、未决项及平面和三维视图。可切换语言、缩放、旋转和点选。

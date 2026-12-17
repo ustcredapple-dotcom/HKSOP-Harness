@@ -1,8 +1,9 @@
 {
   "README.md": {
-    "reason": "Separate entry documents for the repository, example, four native plugins and four DSH host wrappers.",
+    "reason": "Independent guides for the repository, the parts catalog, a worked example and each plugin.",
     "sources": [
       "README.md",
+      "components/README.md",
       "examples/pm-fiber-1x3-532/README.md",
       "packaging/dsh/dsh-hksop-custom-part/README.md",
       "packaging/dsh/dsh-hksop-step1-optics/README.md",
@@ -80,11 +81,23 @@
     ]
   },
   "__init__.py": {
-    "reason": "Separate product, optical graph and layout package APIs.",
+    "reason": "Separate package initializers for optical models, language versions, the design API, the instrument catalog and the CLI.",
     "sources": [
+      "architecture/__init__.py",
+      "components/__init__.py",
+      "language/__init__.py",
+      "language/hksop06/__init__.py",
+      "language/hksop07/__init__.py",
       "src/hksop/__init__.py",
       "src/optical_graph/__init__.py",
       "src/optical_layout/__init__.py"
+    ]
+  },
+  "selection.py": {
+    "reason": "Optical layout selects mechanical kits. Components screens optical SKUs by physical limits.",
+    "sources": [
+      "components/selection.py",
+      "src/optical_layout/selection.py"
     ]
   }
 }

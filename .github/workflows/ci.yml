@@ -15,6 +15,14 @@ jobs:
         with:
           python-version: "3.11"
       - run: python3 tests/test_repo_hygiene.py
+      - run: python3 language/test_hksop06.py
+      - run: python3 language/test_hksop07.py
+      - run: PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_*.py'
+      - run: python3 tests/bench_studio_checks.py
+      - run: python3 harness.py design examples/novel-rewrite.json -o results/rewrite
+      - run: python3 harness.py verify results/rewrite
+      - run: python3 harness.py design examples/requirements-399.json -o results/fanout
+      - run: python3 harness.py verify results/fanout
       - run: python3 tests/optical_graph_acceptance.py
       - run: python3 tests/pm_optics_checks.py
       - run: python3 tests/laser_aom_optics.py
@@ -35,6 +43,8 @@ jobs:
           cd "$RUNNER_TEMP"
           hksop design --request "780 nm 60 mW AUTO +100 MHz, DIR 0 MHz" -o pm-review
           hksop verify pm-review
+          hksop design "$GITHUB_WORKSPACE/examples/requirements-399.json" -o installed-399
+          hksop verify installed-399
   public-engineering:
     runs-on: ubuntu-latest
     timeout-minutes: 15

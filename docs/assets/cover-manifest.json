@@ -1,6 +1,6 @@
 {
   "format": "hksop-showcase-assets-v1",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "canvas": [
     1280,
     640
@@ -16,19 +16,19 @@
     "examples/pm-fiber-1x3-532/schematic.svg": "308a1dd1eb0c818bf126a88d9f36e4918bd854e3273353ec862d38a43f245b65",
     "docs/assets/schematic-cover.png": "7a79167ecf484c324fe3c09d667614f9064f890da503f020522cd045e91d7158",
     "examples/pm-fiber-1x3-532/assembly-preview.png": "4f486dc19c0feef0337c1ae20ea8105442a00df3b586dbc2626f0a85c88df397",
-    "docs/showcase.i18n.json": "a8ec30448429e97bd9126b40eef0d7ad64dbb89f2f9a420bc4d2d95240ee26fd",
+    "docs/showcase.i18n.json": "f3f3736494d608b812c7131b806f7773749f852ac54d5df7eb3cd31f6e5d8f93",
     "examples/quickstart/399.json": "cb32b779a9907e7a9b18975691b2411fd05ea00e3d6adc17d33e26346443c0d9",
-    "packaging/release.json": "af9d73b917b4d004a85bef71fe561f12cf165a8d01b188669bccdd4cc3042ccb",
+    "packaging/release.json": "c67dd485eb059db1d2b42f35424c037e1bce737a0df466a4a282f9987294af62",
     "docs/assets/manrope-400.woff": "552783d08dd166f13ac4684d9b441467eb849caccaf3bfbb6d63b45690ba9e1e",
     "docs/assets/manrope-800.woff": "d6ddbcbfd4acbab50ad8aa426f7781eab699f675c603782671a9a2bd9282a9b4"
   },
   "svg": {
-    "cover-zh.svg": "79e5ea9e6d1b911c244d603b40c63946a9c7f2504f04e7d3d44939fe780e82dd",
-    "cover-en.svg": "6494a204c77b69823d890210f472994e0034abeeb9e2186784649f0bdf410f1c"
+    "cover-zh.svg": "d70f43c7bdcf9f68e4dbc6210c63e1521cbd044440157aaf3647b35d8fa4c2f0",
+    "cover-en.svg": "5c65a6cebb7f77c0bd522f03042b12250f73bc63f278012493517826df31699e"
   },
   "png": {
-    "cover-zh.png": "16a8c3ac7c2f8514a5b616631fb80d044ad789cfe1295ba0a54511e580c2c303",
-    "cover-en.png": "3de3d8f234a6a3642f8280274ae7e696e98ec8159a6930f7c534143ee16f7100"
+    "cover-zh.png": "777ec8f2418b5dc0e2119fbd90b112e688f8db524b0869e24fe59b2e2fb1d46c",
+    "cover-en.png": "2dc7b162b4d3ece2ca744fcaf4dbe1bfd3f63b4c39f4b70d63abedc9885550b5"
   },
   "renderer": "resvg-py 0.5.0; 2560x1280; lossless zlib PNG optimization; schematic rasterized separately with Helvetica",
   "schematicDerivative": {
