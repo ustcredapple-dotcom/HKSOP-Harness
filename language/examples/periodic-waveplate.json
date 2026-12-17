@@ -1,0 +1,11 @@
+{
+  "format":"HKSOP/0.7","id":"bounded_waveplate","mode":"candidate","root":"H",
+  "vectors":{"I":{"v":{"phi":0}},"O":{}},
+  "factors":{"theta":{"role":"control","unit":"deg","value":89.75,"range":[0,90]}},
+  "maps":{"H":{"op":"hwp","in":["I"],"out":["O"],"params":{"axis":"@theta"}}},
+  "constraints":[
+    {"use":"window","lhs":"O.phi","cmp":"==","rhs":0,"tol":1},
+    {"use":"target","lhs":"O.phi","cmp":"==","rhs":90},
+    {"use":"accept","lhs":"O.phi","cmp":"==","rhs":0,"tol":1}
+  ]
+}

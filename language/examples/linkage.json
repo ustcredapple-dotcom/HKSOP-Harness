@@ -1,0 +1,32 @@
+{
+  "format": "HKSOP/0.7",
+  "id": "linked_mirrors",
+  "mode": "candidate",
+  "root": "SYS",
+  "vectors": {
+    "I": {"v": {"dx": 0, "da": 0}},
+    "PA": {}, "PB": {}, "A": {}, "B": {}
+  },
+  "factors": {
+    "u": {"role": "control", "unit": "urad", "value": 0, "range": [-10, 10]},
+    "e": {"role": "noise", "unit": "urad", "value": 0, "range": [-1, 1]}
+  },
+  "maps": {
+    "SYS": {"op": "group", "in": ["I"], "out": ["A", "B"], "children": ["S", "MA", "MB"]},
+    "S": {"op": "split", "in": ["I"], "out": ["PA", "PB"], "params": {"signs": [1, 1]}},
+    "MA": {
+      "op": "mirror", "in": ["PA"], "out": ["A"],
+      "params": {"turn": [{"factor": "@u", "gain": 1}, {"factor": "@e", "gain": 1}]}
+    },
+    "MB": {
+      "op": "mirror", "in": ["PB"], "out": ["B"],
+      "params": {"turn": [{"factor": "@u", "gain": -1}, {"factor": "@e", "gain": 1}]}
+    }
+  },
+  "constraints": [
+    {"use": "target", "lhs": "A.da", "cmp": "==", "rhs": 6},
+    {"use": "target", "lhs": "B.da", "cmp": "==", "rhs": -6},
+    {"use": "accept", "lhs": ["+", "A.da", "B.da"], "cmp": "==", "rhs": 0, "tol": 3},
+    {"use": "accept", "lhs": ["-", "A.da", "B.da"], "cmp": "==", "rhs": 0, "tol": 0}
+  ]
+}

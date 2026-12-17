@@ -1,0 +1,18 @@
+{
+  "format":"HKSOP/0.7","id":"periods","mode":"candidate","root":"G",
+  "units":{
+    "phi":{"unit":"deg","period":180},
+    "azimuth":{"unit":"deg","period":360},
+    "phase":{"unit":"rad","period":"2*pi"},
+    "dx":"um"
+  },
+  "vectors":{"I":{"v":{"phi":179.5,"azimuth":179.5,"phase":{"$pi":[2,1]},"dx":179.5}},"O":{}},
+  "maps":{"G":{"op":"expr","in":["I"],"out":["O"],
+    "expr":{"O.phi":"I.phi","O.azimuth":"I.azimuth","O.phase":"I.phase","O.dx":"I.dx"}}},
+  "constraints":[
+    {"use":"accept","lhs":"O.phi","cmp":"==","rhs":0,"tol":1},
+    {"use":"accept","lhs":"O.azimuth","cmp":"==","rhs":0,"tol":1},
+    {"use":"accept","lhs":"O.phase","cmp":"==","rhs":0,"tol":0},
+    {"use":"accept","lhs":"O.dx","cmp":"==","rhs":0,"tol":1}
+  ]
+}
