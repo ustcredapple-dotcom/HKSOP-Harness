@@ -1,0 +1,8 @@
+{
+  "format": "HKSOP-Standard/1",
+  "id": "board-1mm@1",
+  "note": "单平面。只对沿板行列且采用定位基准的截面加载。混合路径须将 scope 换为明确 ID 列表。",
+  "rules": [
+    {"scope": "*", "fields": ["dx"], "unit": "um", "use": "window", "cmp": "==", "rhs": 0, "tol": 1000}
+  ]
+}

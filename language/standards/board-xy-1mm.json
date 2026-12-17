@@ -1,0 +1,8 @@
+{
+  "format": "HKSOP-Standard/1",
+  "id": "board-xy-1mm@1",
+  "note": "仅适用于同时有横向和光高偏差的行列截面。两轴分别受限。",
+  "rules": [
+    {"scope": "*", "fields": ["dx","dh"], "unit": "um", "use": "window", "cmp": "==", "rhs": 0, "tol": 1000}
+  ]
+}

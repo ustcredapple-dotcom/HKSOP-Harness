@@ -1,0 +1,7 @@
+{
+  "format":"HKSOP/0.6", "id":"halfwave", "mode":"candidate", "root":"H",
+  "vectors":{"I":{"v":{"phi":0}},"O":{}},
+  "maps":{"H":{"op":"hwp","in":["I"],"out":["O"],"params":{"axis":"@theta"}}},
+  "factors":{"theta":{"unit":"deg","role":"control","value":22.5,"range":[0,45]}},
+  "constraints":[{"use":"target","lhs":"O.phi","cmp":"==","rhs":45}]
+}

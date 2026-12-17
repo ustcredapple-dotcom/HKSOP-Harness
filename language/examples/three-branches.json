@@ -1,0 +1,239 @@
+{
+  "format": "HKSOP/0.6",
+  "id": "three_mirrored_arms",
+  "mode": "candidate",
+  "root": "SYS",
+  "vectors": {
+    "I": {
+      "v": {
+        "dx": 0,
+        "da": 0
+      }
+    },
+    "P": {},
+    "SA": {},
+    "SB": {},
+    "SC": {},
+    "XA": {},
+    "XB": {},
+    "XC": {},
+    "YA": {},
+    "YB": {},
+    "YC": {},
+    "A": {},
+    "B": {},
+    "C": {}
+  },
+  "maps": {
+    "SYS": {
+      "op": "group",
+      "in": [
+        "I"
+      ],
+      "out": [
+        "A",
+        "B",
+        "C"
+      ],
+      "children": [
+        "M0",
+        "S",
+        "LA",
+        "MA",
+        "RA",
+        "LB",
+        "MB",
+        "RB",
+        "LC",
+        "MC",
+        "RC"
+      ]
+    },
+    "M0": {
+      "op": "mirror",
+      "in": [
+        "I"
+      ],
+      "out": [
+        "P"
+      ]
+    },
+    "S": {
+      "op": "split",
+      "in": [
+        "P"
+      ],
+      "out": [
+        "SA",
+        "SB",
+        "SC"
+      ],
+      "params": {
+        "signs": [
+          1,
+          -1,
+          1
+        ]
+      }
+    },
+    "LA": {
+      "op": "space",
+      "in": [
+        "SA"
+      ],
+      "out": [
+        "XA"
+      ],
+      "params": {
+        "length": 80
+      }
+    },
+    "MA": {
+      "op": "mirror",
+      "in": [
+        "XA"
+      ],
+      "out": [
+        "YA"
+      ]
+    },
+    "RA": {
+      "op": "space",
+      "in": [
+        "YA"
+      ],
+      "out": [
+        "A"
+      ],
+      "params": {
+        "length": 40
+      }
+    },
+    "LB": {
+      "op": "space",
+      "in": [
+        "SB"
+      ],
+      "out": [
+        "XB"
+      ],
+      "params": {
+        "length": 120
+      }
+    },
+    "MB": {
+      "op": "mirror",
+      "in": [
+        "XB"
+      ],
+      "out": [
+        "YB"
+      ]
+    },
+    "RB": {
+      "op": "space",
+      "in": [
+        "YB"
+      ],
+      "out": [
+        "B"
+      ],
+      "params": {
+        "length": 50
+      }
+    },
+    "LC": {
+      "op": "space",
+      "in": [
+        "SC"
+      ],
+      "out": [
+        "XC"
+      ],
+      "params": {
+        "length": 160
+      }
+    },
+    "MC": {
+      "op": "mirror",
+      "in": [
+        "XC"
+      ],
+      "out": [
+        "YC"
+      ]
+    },
+    "RC": {
+      "op": "space",
+      "in": [
+        "YC"
+      ],
+      "out": [
+        "C"
+      ],
+      "params": {
+        "length": 60
+      }
+    }
+  },
+  "constraints": [
+    {
+      "use": "target",
+      "lhs": "A.dx",
+      "cmp": "==",
+      "rhs": 0.32
+    },
+    {
+      "use": "target",
+      "lhs": "A.da",
+      "cmp": "==",
+      "rhs": 0
+    },
+    {
+      "use": "target",
+      "lhs": "B.dx",
+      "cmp": "==",
+      "rhs": -0.72
+    },
+    {
+      "use": "target",
+      "lhs": "B.da",
+      "cmp": "==",
+      "rhs": 0
+    },
+    {
+      "use": "target",
+      "lhs": "C.dx",
+      "cmp": "==",
+      "rhs": 0.64
+    },
+    {
+      "use": "target",
+      "lhs": "C.da",
+      "cmp": "==",
+      "rhs": 0
+    },
+    {
+      "use": "accept",
+      "lhs": [
+        "+",
+        "A.da",
+        "B.da"
+      ],
+      "cmp": "==",
+      "rhs": 0,
+      "tol": 5
+    },
+    {
+      "use": "accept",
+      "lhs": [
+        "-",
+        "A.da",
+        "B.da"
+      ],
+      "cmp": "==",
+      "rhs": 0,
+      "tol": 5
+    }
+  ]
+}

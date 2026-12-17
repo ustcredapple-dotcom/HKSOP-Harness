@@ -1,0 +1,106 @@
+{
+  "format": "HKSOP-Components/1",
+  "id": "steering-demo@1",
+  "types": {
+    "common": {
+      "note": "示意值，不代表实测镜架。",
+      "params": {
+        "turn": [
+          "@axis",
+          "@residual"
+        ]
+      },
+      "factors": {
+        "axis": {
+          "role": "control",
+          "unit": "urad",
+          "value": 0,
+          "range": [
+            -10,
+            10
+          ]
+        },
+        "residual": {
+          "role": "noise",
+          "unit": "urad",
+          "value": 0,
+          "range": [
+            -3,
+            3
+          ]
+        }
+      }
+    },
+    "local": {
+      "note": "示意值，不代表实测镜架。",
+      "params": {
+        "turn": [
+          "@axis",
+          "@residual"
+        ]
+      },
+      "factors": {
+        "axis": {
+          "role": "control",
+          "unit": "urad",
+          "value": 0,
+          "range": [
+            -10,
+            10
+          ]
+        },
+        "residual": {
+          "role": "noise",
+          "unit": "urad",
+          "value": 0,
+          "range": [
+            -1,
+            1
+          ]
+        }
+      }
+    }
+  },
+  "instances": {
+    "holder0": {
+      "type": "common",
+      "maps": [
+        "M0"
+      ],
+      "bind": {
+        "axis": "u0",
+        "residual": "e0"
+      }
+    },
+    "holderA": {
+      "type": "local",
+      "maps": [
+        "MA"
+      ],
+      "bind": {
+        "axis": "uA",
+        "residual": "eA"
+      }
+    },
+    "holderB": {
+      "type": "local",
+      "maps": [
+        "MB"
+      ],
+      "bind": {
+        "axis": "uB",
+        "residual": "eB"
+      }
+    },
+    "holderC": {
+      "type": "local",
+      "maps": [
+        "MC"
+      ],
+      "bind": {
+        "axis": "uC",
+        "residual": "eC"
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "format":"HKSOP/0.6", "id":"joint_propagation", "mode":"candidate", "root":"D",
+  "vectors":{"I":{"v":{"dx":0,"da":10,"qRe":2,"qIm":3}},"O":{}},
+  "maps":{"D":{"op":"space+q_space","in":["I"],"out":["O"],"params":{"length":100}}},
+  "constraints":[{"use":"accept","lhs":"O.dx","cmp":"==","rhs":1},
+                 {"use":"accept","lhs":"O.qRe","cmp":"==","rhs":102}]
+}

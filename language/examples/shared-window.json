@@ -1,0 +1,131 @@
+{
+  "format": "HKSOP/0.6",
+  "mode": "candidate",
+  "root": "G",
+  "id": "windowTest",
+  "factors": {
+    "t": {
+      "unit": "urad",
+      "role": "control",
+      "value": 0,
+      "range": [
+        -10000,
+        10000
+      ]
+    }
+  },
+  "vectors": {
+    "I": {
+      "v": {
+        "dx": 800,
+        "da": "@t"
+      }
+    },
+    "P": {},
+    "Q": {},
+    "R": {},
+    "X": {},
+    "A": {},
+    "B": {}
+  },
+  "maps": {
+    "G": {
+      "op": "group",
+      "in": [
+        "I"
+      ],
+      "out": [
+        "A",
+        "B"
+      ],
+      "children": [
+        "S",
+        "DA",
+        "T",
+        "DB",
+        "M"
+      ]
+    },
+    "S": {
+      "op": "split",
+      "in": [
+        "I"
+      ],
+      "out": [
+        "P",
+        "Q"
+      ],
+      "params": {
+        "signs": [
+          1,
+          -1
+        ]
+      }
+    },
+    "DA": {
+      "op": "space",
+      "in": [
+        "P"
+      ],
+      "out": [
+        "A"
+      ],
+      "params": {
+        "length": 100
+      }
+    },
+    "T": {
+      "op": "mirror",
+      "in": [
+        "Q"
+      ],
+      "out": [
+        "R"
+      ],
+      "params": {
+        "turn": [
+          "@t"
+        ]
+      }
+    },
+    "DB": {
+      "op": "space",
+      "in": [
+        "R"
+      ],
+      "out": [
+        "X"
+      ],
+      "params": {
+        "length": 100
+      }
+    },
+    "M": {
+      "op": "mirror",
+      "in": [
+        "X"
+      ],
+      "out": [
+        "B"
+      ],
+      "params": {
+        "sign": -1,
+        "turn": []
+      }
+    }
+  },
+  "constraints": [
+    {
+      "use": "target",
+      "lhs": "A.dx",
+      "cmp": "==",
+      "rhs": 600
+    },
+    {
+      "use": "target",
+      "lhs": "B.dx",
+      "cmp": "==",
+      "rhs": 600
+    }
+  ]
+}

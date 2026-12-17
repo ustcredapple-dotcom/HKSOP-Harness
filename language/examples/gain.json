@@ -1,0 +1,8 @@
+{
+  "format":"HKSOP/0.6", "id":"gain", "mode":"candidate", "root":"G",
+  "units":{"s":"1"},
+  "vectors":{"X":{"v":{"s":"@u"}},"Y":{}},
+  "maps":{"G":{"op":"expr","in":["X"],"out":["Y"],"expr":{"Y.s":["*",3,"X.s"]}}},
+  "factors":{"u":{"role":"control","unit":"1","value":0,"range":[-1,1]}},
+  "constraints":[{"use":"target","lhs":"Y.s","cmp":"==","rhs":2}]
+}

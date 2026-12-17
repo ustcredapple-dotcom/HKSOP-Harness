@@ -1,0 +1,8 @@
+{
+  "format": "HKSOP-Standard/1",
+  "id": "board-0.9mm@1",
+  "note": "单平面较紧的演示窗口，非实测。",
+  "rules": [
+    {"scope": "*", "fields": ["dx"], "unit": "um", "use": "window", "cmp": "==", "rhs": 0, "tol": 900}
+  ]
+}
